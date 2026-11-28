@@ -83,6 +83,13 @@ body {
   color: var(--accent);
 }
 
+/* 右上角可能有多个跳转入口（主页面 / 其他子工具） */
+.hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* ---------- 卡片 ---------- */
 .card {
   padding: 20px 22px;

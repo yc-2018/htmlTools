@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="PDF 转图片 — 逐页渲染成 PNG / JPEG / WebP，可单张下载或打包成 ZIP，全程在浏览器本地完成。">
+  <title>PDF 转图片</title>
+  <!-- 主题沿用「压缩」子页，页面专属样式在 ./styles.css 里覆盖 -->
+  <link rel="stylesheet" href="../压缩/styles.css">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+
+<body>
+  <div class="page">
+    <header class="hero">
+      <div>
+        <h1>PDF 转图片</h1>
+        <p class="hero-sub">逐页渲染成 PNG / JPEG / WebP，可单张保存或打包成 ZIP，文件不会上传。</p>
+      </div>
+      <div class="hero-links">
+        <a class="back-link" href="../压缩/index.html">PDF 压缩</a>
+        <a class="back-link" href="..">返回主页面</a>
+      </div>
+    </header>
+
+    <div class="grid2">
+      <section class="card">
+        <h2><span class="idx">1</span>选择文件</h2>
+        <label class="dropzone" id="dropzone">
+          <input type="file" id="fileInput" class="visually-hidden" accept="application/pdf,.pdf" multiple tabindex="-1">
+          <span class="dz-icon">PDF</span>
+          <span class="dz-title" id="dzTitle">点击选择或拖拽 PDF 文件到这里</span>
+          <span class="dz-hint">支持一次选择多个 PDF，本地渲染不上传</span>
+        </label>
+
+        <div class="file-list" id="fileList" hidden>
+          <div class="file-list-head">
+            <span>已选择 <b id="fileCount">0</b> 个文件</span>
+            <button type="button" class="file-clear" id="clearFilesBtn">全部移除</button>
+          </div>
+          <ul class="file-items" id="fileItems"></ul>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2><span class="idx">2</span>输出设置</h2>
+
+        <div class="modes modes-3" id="formatGroup" role="group" aria-label="图片格式">
+          <button type="button" class="mode active" data-format="image/png" aria-pressed="true">PNG</button>
+          <button type="button" class="mode" data-format="image/jpeg" aria-pressed="false">JPEG</button>
+          <button type="button" class="mode" data-format="image/webp" aria-pressed="false">WebP</button>
+        </div>
+        <p class="mode-note" id="formatNote">PNG 无损且支持透明背景，文字、线条最清晰，但体积最大。</p>
+
+        <label class="field field-stack" id="rangeField">
+          <span>页面范围</span>
+          <input type="text" id="rangeInput" placeholder="留空＝全部页面，例如 1,3-5,7" spellcheck="false">
+        </label>
+        <p class="field-hint" id="rangeHint">支持单页 1、多页 1,3,5、范围 2-5 及组合，所有文件分别按此取页</p>
+
+        <label class="field">
+          <span>输出清晰度</span>
+          <select id="dpiSelect">
+            <option value="72">72 DPI（最小体积）</option>
+            <option value="96">96 DPI</option>
+            <option value="120">120 DPI</option>
+            <option value="150" selected>150 DPI（推荐）</option>
+            <option value="200">200 DPI</option>
+            <option value="300">300 DPI（印刷级·最慢）</option>
+          </select>
+        </label>
+        <p class="field-hint" id="sizeHint">选择 PDF 后可预估单页像素尺寸</p>
+
+        <label class="field">
+          <span>图片质量 <em id="qualityValue">92</em></span>
+          <input type="range" id="qualityRange" min="40" max="100" step="1" value="92" disabled>
+        </label>
+        <p class="field-hint" id="qualityHint">PNG 为无损格式，无需设置质量。</p>
+
+        <label class="field">
+          <span>透明背景</span>
+          <input type="checkbox" id="alphaToggle">
+        </label>
+        <p class="field-hint">仅 PNG / WebP 生效；PDF 页面本身没有背景色时才看得出来，JPEG 固定白色背景。</p>
+
+        <p class="tip">页数多或 DPI 高时渲染会比较慢，转换过程中可以随时取消；切到其他标签页浏览器会降速。</p>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="convertBtn" disabled>开始转换</button>
+        <button type="button" class="btn btn-danger" id="cancelBtn" hidden>取消</button>
+        <button type="button" class="btn btn-ghost" id="zipBtn" disabled>下载 ZIP 压缩包</button>
+        <button type="button" class="btn btn-ghost" id="resetBtn">重置</button>
+      </div>
+
+      <div class="progress" id="progressBox" hidden>
+        <div class="progress-head">
+          <span class="label" id="progressLabel" aria-live="polite">准备中…</span>
+          <span class="pct" id="progressPercent">0%</span>
+        </div>
+        <div class="bar">
+          <div class="bar-fill" id="barFill"></div>
+        </div>
+        <div class="progress-foot">
+          <span id="progressDetail">&nbsp;</span>
+          <span id="progressEta">&nbsp;</span>
+        </div>
+      </div>
+
+      <div class="result" id="resultBox" hidden>
+        <div class="stat">
+          <span>输出张数</span>
+          <strong id="statCount">-</strong>
+        </div>
+        <div class="stat">
+          <span>图片总体积</span>
+          <strong id="statSize">-</strong>
+        </div>
+        <div class="stat">
+          <span>像素尺寸</span>
+          <strong id="statPixels">-</strong>
+        </div>
+        <div class="stat">
+          <span>耗时</span>
+          <strong id="statTime">-</strong>
+        </div>
+      </div>
+
+      <div class="notice info" id="resultNote" hidden></div>
+      <div class="notice error" id="errorBox" hidden></div>
+    </section>
+
+    <section class="card">
+      <div class="preview-head">
+        <h2 style="margin: 0;">输出预览</h2>
+        <span class="preview-hint" id="previewHint">转换完成后可在这里逐张查看与下载</span>
+      </div>
+      <div class="thumb-groups" id="thumbGrid" aria-live="polite">
+        <div class="thumbs-empty" id="thumbsEmpty">还没有生成图片</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 大图预览：点缩略图打开，左右方向键翻页 -->
+  <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="图片预览">
+    <button type="button" class="lb-close" id="lbClose" title="关闭（Esc）" aria-label="关闭">×</button>
+    <button type="button" class="lb-nav lb-prev" id="lbPrev" title="上一张（←）" aria-label="上一张">‹</button>
+    <img class="lb-img" id="lbImg" alt="">
+    <button type="button" class="lb-nav lb-next" id="lbNext" title="下一张（→）" aria-label="下一张">›</button>
+    <div class="lb-bar">
+      <span class="lb-caption" id="lbCaption"></span>
+      <a class="lb-open" id="lbOpen" target="_blank" rel="noopener" download>新标签页打开</a>
+      <button type="button" class="lb-save" id="lbSave">保存图片</button>
+    </div>
+  </div>
+
+  <script src="../压缩/pdf.min.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
