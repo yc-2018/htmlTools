@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="description" content="urlcodec — URL 百分号编码与解码，支持组件、整条 URL、表单三种模式，实时展示每个 %XX 转义序列">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>urlcodec · URL 编码/解码</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <style>
+    :root {
+      --paper: #E7EBEF;
+      --grid: #D8DEE5;
+      --panel: #FCFDFE;
+      --ink: #16202B;
+      --ink-soft: #5C6B79;
+      --line: #C4CDD6;
+      --line-strong: #A7B2BD;
+      --code: #1D3FCC;      /* 编码结果 / 主色 */
+      --code-tint: #E8ECFF;
+      --byte: #B4740F;      /* %XX 转义字节 */
+      --byte-ink: #855510;
+      --byte-tint: #F7EEDA;
+      --byte-line: #E1C68C;
+      --ok: #1F7A46;
+      --bad: #B23636;
+      --r: 5px;
+      --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', 'Cascadia Code', 'Consolas', 'DejaVu Sans Mono', monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.55;
+      background-color: var(--paper);
+      background-image:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+      background-size: 26px 26px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 44px 20px;
+    }
+
+    /* 仪表盘外框 */
+    .plate {
+      width: 100%;
+      max-width: 900px;
+      background: var(--panel);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--r);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, .8) inset, 0 18px 44px -28px rgba(22, 32, 43, .55);
+      overflow: hidden;
+    }
+
+    /* 顶栏：字标 + 实时读数 */
+    .head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 22px 24px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .mark { font-family: var(--mono); font-weight: 600; font-size: 23px; letter-spacing: -.6px; }
+    .mark i { color: var(--code); font-style: normal; }
+    .sub { font-size: 13px; color: var(--ink-soft); margin-top: 3px; }
+
+    .ledger { display: flex; gap: 22px; }
+    .metric { text-align: right; min-width: 48px; }
+    .metric b { display: block; font-family: var(--mono); font-weight: 500; font-size: 20px; line-height: 1; font-variant-numeric: tabular-nums; }
+    .metric span { font-size: 11px; color: var(--ink-soft); }
+    .metric.-esc b { color: var(--byte-ink); }
+
+    /* 控制条 */
+    .bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(var(--panel), #F6F8FA);
+    }
+    .bar .linkbtns { margin-left: auto; }
+    .seg { display: inline-flex; gap: 2px; padding: 2px; background: var(--paper); border: 1px solid var(--line-strong); border-radius: var(--r); }
+    .seg button { border: 0; background: transparent; font-family: var(--sans); font-size: 13px; padding: 7px 13px; border-radius: 3px; color: var(--ink-soft); cursor: pointer; transition: background .15s, color .15s; }
+    .seg button[aria-pressed="true"] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(22, 32, 43, .18); }
+    .linkbtn { border: 0; background: transparent; color: var(--code); font-family: var(--sans); font-size: 13px; cursor: pointer; padding: 6px 4px; }
+    .linkbtn:hover { text-decoration: underline; }
+
+    .hint { font-size: 12px; color: var(--ink-soft); padding: 0 24px 12px; background: #F6F8FA; }
+    .hint b { font-family: var(--mono); font-weight: 500; color: var(--byte-ink); }
+
+    /* 输入输出区 */
+    .io { padding: 22px 24px 6px; }
+    .field { margin-bottom: 18px; }
+    .field:last-child { margin-bottom: 0; }
+    .cap { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 7px; }
+    .cap em { font-style: normal; font-size: 13px; color: var(--ink-soft); }
+    .cap .len { font-family: var(--mono); font-size: 11.5px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+    .box {
+      width: 100%;
+      font-family: var(--mono);
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--ink);
+      background: #fff;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--r);
+      padding: 14px 16px;
+      resize: vertical;
+      outline: none;
+      transition: border-color .15s, box-shadow .15s;
+      word-break: break-all;
+    }
+    .box:focus { border-color: var(--code); box-shadow: 0 0 0 3px var(--code-tint); }
+    .box[readonly] { background: #F5F7FA; color: #33414F; cursor: copy; }
+    .box.-flash { animation: flash .5s ease; }
+    @keyframes flash { from { background: var(--code-tint); } to { background: #F5F7FA; } }
+
+    /* 动作按钮 */
+    .acts { display: flex; gap: 12px; padding: 6px 24px 22px; }
+    .btn {
+      flex: 1;
+      font-family: var(--sans);
+      font-size: 14.5px;
+      font-weight: 600;
+      padding: 13px 16px;
+      border-radius: var(--r);
+      border: 1px solid var(--line-strong);
+      background: var(--panel);
+      color: var(--ink);
+      cursor: pointer;
+      transition: transform .07s, filter .15s;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn.-code { background: var(--code); border-color: var(--code); color: #fff; }
+    .btn.-code:hover { filter: brightness(1.08); }
+    .btn.-byte { background: var(--byte-tint); border-color: var(--byte-line); color: var(--byte-ink); }
+    .btn.-byte:hover { filter: brightness(1.02); }
+
+    /* 转义序列表（本工具的标志元素） */
+    .esc-panel { padding: 16px 24px; border-top: 1px solid var(--line); background: #F6F8FA; }
+    .esc-panel .cap { margin-bottom: 10px; }
+    .esc-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .esc-empty { font-size: 12.5px; color: var(--ink-soft); font-family: var(--mono); }
+    .esc {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 7px;
+      padding: 4px 8px;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      background: #fff;
+      font-family: var(--mono);
+      font-size: 12px;
+      cursor: pointer;
+      transition: border-color .15s, background .15s;
+    }
+    .esc:hover { border-color: var(--byte-line); background: #FFFDF8; }
+    .esc b { font-weight: 500; color: var(--byte-ink); }
+    .esc i { font-style: normal; color: var(--ok); }
+    .esc.-raw i { color: var(--bad); }
+
+    /* 状态行 */
+    .status { font-family: var(--mono); font-size: 12.5px; padding: 12px 24px; border-top: 1px solid var(--line); color: var(--ink-soft); }
+    .status.-ok { color: var(--ok); }
+    .status.-bad { color: var(--bad); }
+    .foot { font-size: 11.5px; color: var(--ink-soft); padding: 0 24px 18px; }
+
+    :focus-visible { outline: 2px solid var(--code); outline-offset: 2px; }
+
+    @media (max-width: 620px) {
+      body { padding: 20px 12px; }
+      .head { flex-direction: column; align-items: flex-start; gap: 14px; }
+      .ledger { gap: 18px; }
+      .metric { text-align: left; }
+      .bar .linkbtns { margin-left: 0; }
+      .acts { flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+<main class="plate">
+  <div class="head">
+    <div>
+      <div class="mark">url<i>codec</i></div>
+      <div class="sub">URL 百分号编码与解码，中文按 UTF-8 逐字节转义</div>
+    </div>
+    <div class="ledger">
+      <div class="metric"><b id="mChars">0</b><span>字符</span></div>
+      <div class="metric"><b id="mBytes">0</b><span>UTF-8 字节</span></div>
+      <div class="metric -esc"><b id="mPct">0</b><span>% 转义</span></div>
+    </div>
+  </div>
+
+  <div class="bar">
+    <div class="seg" role="group" aria-label="转换方向">
+      <button type="button" id="dirEncode" aria-pressed="true">编码</button>
+      <button type="button" id="dirDecode" aria-pressed="false">解码</button>
+    </div>
+    <div class="seg" role="group" aria-label="编码方式">
+      <button type="button" id="schemeComponent" aria-pressed="true">组件</button>
+      <button type="button" id="schemeUri" aria-pressed="false">整条 URL</button>
+      <button type="button" id="schemeForm" aria-pressed="false">表单</button>
+    </div>
+    <div class="linkbtns">
+      <button type="button" class="linkbtn" id="btnSample">填示例</button>
+      <button type="button" class="linkbtn" id="btnClear">清空</button>
+    </div>
+  </div>
+  <div class="hint">
+    组件：把 <b>/ ? &amp; = : #</b> 也转义，适合放在 query 参数里；整条 URL：保留这些分隔符；
+    表单：同组件，但空格转成 <b>+</b>。
+  </div>
+
+  <div class="io">
+    <div class="field">
+      <div class="cap"><em id="capIn">原始文本</em><span class="len" id="lenIn"></span></div>
+      <textarea class="box" id="input" rows="7" spellcheck="false"
+        placeholder="输入文本或 URL，边输入边编码"></textarea>
+    </div>
+    <div class="field">
+      <div class="cap"><em id="capOut">编码结果</em><span class="len" id="lenOut"></span></div>
+      <textarea class="box" id="output" rows="5" spellcheck="false" readonly
+        placeholder="结果实时显示在这里，点一下即可复制"></textarea>
+    </div>
+  </div>
+
+  <div class="acts">
+    <button class="btn -code" id="btnCopy">复制编码结果</button>
+    <button class="btn -byte" id="btnSwap">交换并反向</button>
+  </div>
+
+  <div class="esc-panel">
+    <div class="cap"><em>转义序列拆解，点击任意一个可单独复制</em></div>
+    <div class="esc-list" id="escList"></div>
+  </div>
+
+  <div class="status" id="status">就绪。切换上面的方向或方式，结果会立刻跟着变。</div>
+  <div class="foot">纯前端运行，内容不会离开浏览器。解码遇到非法或不完整的 % 序列时，会原样保留并计数提示。</div>
+</main>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const input = $('input'), output = $('output');
+  const status = $('status');
+
+  // 当前方向：encode | decode；当前方式：component | uri | form
+  let direction = 'encode';
+  let scheme = 'component';
+
+  // 孤立代理项会让 encodeURIComponent 抛 URIError，先替换成 U+FFFD
+  const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+  const HEX2 = /^[0-9A-Fa-f]{2}$/;
+
+  // ---------- 状态提示 ----------
+  function say(text, type) {
+    status.textContent = text;
+    status.classList.remove('-ok', '-bad');
+    if (type) status.classList.add('-' + type);
+  }
+
+  // ---------- 编码 ----------
+  function encodeStr(src) {
+    const safe = src.replace(LONE_SURROGATE, '\uFFFD');
+    if (scheme === 'uri') return encodeURI(safe);
+    const base = encodeURIComponent(safe);
+    return scheme === 'form' ? base.replace(/%20/g, '+') : base;
+  }
+
+  // ---------- 解码（整段失败后逐段降级，保留坏序列） ----------
+  function decodeStr(src) {
+    const text = scheme === 'form' ? src.replace(/\+/g, ' ') : src;
+    const dec = scheme === 'uri' ? decodeURI : decodeURIComponent;
+    try {
+      return { text: dec(text), bad: 0 };
+    } catch (e) {
+      // 交给下面的逐段解析
+    }
+    let out = '', i = 0, bad = 0;
+    while (i < text.length) {
+      if (text[i] !== '%') { out += text[i++]; continue; }
+      // 收集连续 %XX
+      let j = i;
+      while (j + 3 <= text.length && text[j] === '%' && HEX2.test(text.substr(j + 1, 2))) j += 3;
+      if (j === i) { out += '%'; bad++; i++; continue; }
+      const raw = text.slice(i, j);
+      try {
+        out += dec(raw);
+      } catch (e) {
+        out += raw;
+        bad++;
+      }
+      i = j;
+    }
+    return { text: out, bad };
+  }
+
+  // ---------- 转义序列扫描 ----------
+  function scanEscapes(text, limit) {
+    const re = /(?:%[0-9A-Fa-f]{2})+/g;
+    const groups = [];
+    let m;
+    while ((m = re.exec(text))) {
+      if (groups.length >= limit) break;
+      let show = '';
+      try {
+        show = decodeURIComponent(m[0]);
+      } catch (e) {
+        show = '';
+      }
+      groups.push({ raw: m[0], show });
+    }
+    return groups;
+  }
+
+  // 把解码出来的不可见字符显示成可见记号
+  function visible(chunk) {
+    let out = '';
+    for (const ch of chunk) {
+      const code = ch.codePointAt(0);
+      if (ch === ' ') out += '␠';
+      else if (ch === '\n') out += '␊';
+      else if (ch === '\r') out += '␍';
+      else if (ch === '\t') out += '⇥';
+      else if (code < 0x20 || code === 0x7f) out += '\\x' + code.toString(16).padStart(2, '0').toUpperCase();
+      else out += ch;
+    }
+    return out;
+  }
+
+  const countEsc = (s) => (s.match(/%[0-9A-Fa-f]{2}/g) || []).length;
+
+  // ---------- 读数 ----------
+  function refresh() {
+    const src = input.value, out = output.value;
+    $('mChars').textContent = Array.from(src).length;
+    $('mBytes').textContent = new TextEncoder().encode(src).length;
+    $('mPct').textContent = countEsc(direction === 'encode' ? out : src);
+    $('lenIn').textContent = src ? Array.from(src).length + ' 字符' : '';
+    $('lenOut').textContent = out ? Array.from(out).length + ' 字符' : '';
+  }
+
+  function renderEscapes() {
+    const list = $('escList');
+    const source = direction === 'encode' ? output.value : input.value;
+    const groups = scanEscapes(source, 200);
+    list.textContent = '';
+    if (!groups.length) {
+      const empty = document.createElement('span');
+      empty.className = 'esc-empty';
+      empty.textContent = '当前没有 % 转义序列。';
+      list.appendChild(empty);
+      return;
+    }
+    for (const g of groups) {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'esc' + (g.show ? '' : ' -raw');
+      el.title = '点击复制 ' + g.raw;
+      const raw = document.createElement('b');
+      raw.textContent = g.raw;
+      const show = document.createElement('i');
+      show.textContent = g.show ? visible(g.show) : '非法或不完整';
+      el.append(raw, show);
+      el.addEventListener('click', () => copyText(g.raw, '已复制 ' + g.raw));
+      list.appendChild(el);
+    }
+  }
+
+  // ---------- 实时转换 ----------
+  function convert() {
+    const src = input.value;
+    if (!src) {
+      output.value = '';
+      refresh();
+      renderEscapes();
+      say('输入内容后实时转换');
+      return;
+    }
+    if (direction === 'encode') {
+      let res;
+      try {
+        res = encodeStr(src);
+      } catch (e) {
+        output.value = '';
+        refresh();
+        renderEscapes();
+        say('编码失败：' + e.message, 'bad');
+        return;
+      }
+      output.value = res;
+      refresh();
+      renderEscapes();
+      say('已编码 · 转义 ' + countEsc(res) + ' 个字节 · 结果 ' + Array.from(res).length + ' 字符', 'ok');
+    } else {
+      const r = decodeStr(src);
+      output.value = r.text;
+      refresh();
+      renderEscapes();
+      if (r.bad) say('解码完成，但有 ' + r.bad + ' 处非法或不完整的 % 序列已原样保留', 'bad');
+      else say('已解码 · ' + Array.from(r.text).length + ' 个字符', 'ok');
+    }
+  }
+
+  // ---------- 复制 ----------
+  function copyText(text, okText) {
+    if (!text) { say('没有可复制的内容', 'bad'); return; }
+    const done = () => say(okText || '已复制到剪贴板', 'ok');
+    const fallback = () => {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); }
+      catch (e) { say('复制失败，请手动选中复制', 'bad'); }
+      ta.remove();
+    };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done).catch(fallback);
+    else fallback();
+  }
+
+  // ---------- 方向与方式切换 ----------
+  function setDirection(next) {
+    direction = next;
+    const enc = next === 'encode';
+    $('dirEncode').setAttribute('aria-pressed', String(enc));
+    $('dirDecode').setAttribute('aria-pressed', String(!enc));
+    $('capIn').textContent = enc ? '原始文本' : '待解码内容';
+    $('capOut').textContent = enc ? '编码结果' : '解码结果';
+    $('btnCopy').textContent = enc ? '复制编码结果' : '复制解码结果';
+    input.placeholder = enc ? '输入文本或 URL，边输入边编码' : '粘贴含 %XX 的内容，边输入边解码';
+    convert();
+  }
+
+  function setScheme(next) {
+    scheme = next;
+    $('schemeComponent').setAttribute('aria-pressed', String(next === 'component'));
+    $('schemeUri').setAttribute('aria-pressed', String(next === 'uri'));
+    $('schemeForm').setAttribute('aria-pressed', String(next === 'form'));
+    convert();
+  }
+
+  // ---------- 事件 ----------
+  $('dirEncode').addEventListener('click', () => setDirection('encode'));
+  $('dirDecode').addEventListener('click', () => setDirection('decode'));
+  $('schemeComponent').addEventListener('click', () => setScheme('component'));
+  $('schemeUri').addEventListener('click', () => setScheme('uri'));
+  $('schemeForm').addEventListener('click', () => setScheme('form'));
+
+  let timer = 0;
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(convert, 80);
+  });
+
+  $('btnCopy').addEventListener('click', () => copyText(output.value, '结果已复制到剪贴板'));
+
+  $('btnSwap').addEventListener('click', () => {
+    if (!output.value) { say('还没有可交换的结果', 'bad'); return; }
+    input.value = output.value;
+    setDirection(direction === 'encode' ? 'decode' : 'encode');
+    say('已交换输入与结果，并切换为' + (direction === 'encode' ? '编码' : '解码'), 'ok');
+  });
+
+  $('btnSample').addEventListener('click', () => {
+    input.value = direction === 'encode'
+      ? 'https://example.com/搜索?q=前端 工具&tag=URL 编码'
+      : 'https%3A%2F%2Fexample.com%2F%E6%90%9C%E7%B4%A2%3Fq%3D%E5%89%8D%E7%AB%AF+%E5%B7%A5%E5%85%B7';
+    convert();
+    say('已填入示例，动一动输入框或切换方式试试');
+  });
+
+  $('btnClear').addEventListener('click', () => {
+    input.value = '';
+    convert();
+    say('已清空');
+    input.focus();
+  });
+
+  // 点结果框整段复制
+  output.addEventListener('click', () => {
+    if (output.value) copyText(output.value, '结果已复制到剪贴板');
+  });
+
+  // ---------- 初始 ----------
+  input.value = 'https://example.com/搜索?q=前端 工具&tag=URL 编码';
+  setDirection('encode');
+})();
+</script>
+</body>
+</html>
