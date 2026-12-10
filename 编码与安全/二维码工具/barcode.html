@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>条形码工具 - 在线生成器 &amp; 扫描器</title>
+  <style>
+    :root {
+      --bct-accent: #2563eb;
+      --bct-accent-dark: #1d4ed8;
+      --bct-bg: #f3f5f9;
+      --bct-card: #ffffff;
+      --bct-border: #d8dee9;
+      --bct-text: #1f2937;
+      --bct-text-2: #6b7280;
+      --bct-radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0 16px 48px;
+      background: var(--bct-bg);
+      color: var(--bct-text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .bct-container {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    /* ---------- 头部 ---------- */
+    .bct-header {
+      text-align: center;
+      padding: 28px 0 18px;
+    }
+
+    .bct-header h1 {
+      margin: 0 0 6px;
+      font-size: 26px;
+    }
+
+    .bct-header p {
+      margin: 0;
+      color: var(--bct-text-2);
+      font-size: 14px;
+    }
+
+    .bct-sibling {
+      margin-top: 10px;
+      font-size: 13px;
+    }
+
+    .bct-sibling a {
+      color: var(--bct-accent);
+      text-decoration: none;
+    }
+
+    .bct-sibling a:hover {
+      text-decoration: underline;
+    }
+
+    /* ---------- 模式切换 ---------- */
+    .bct-mode-tabs {
+      display: flex;
+      justify-content: center;
+      gap: 4px;
+      margin: 0 auto 22px;
+      padding: 4px;
+      width: fit-content;
+      background: #e6eaf2;
+      border-radius: 999px;
+    }
+
+    .bct-mode-tabs button {
+      border: 0;
+      background: transparent;
+      padding: 8px 22px;
+      border-radius: 999px;
+      font-size: 14px;
+      cursor: pointer;
+      color: var(--bct-text-2);
+      transition: all 0.15s;
+    }
+
+    .bct-mode-tabs button.active {
+      background: var(--bct-card);
+      color: var(--bct-accent);
+      font-weight: 600;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+    }
+
+    .bct-panel {
+      display: none;
+    }
+
+    .bct-panel.active {
+      display: block;
+    }
+
+    /* ---------- 卡片 ---------- */
+    .bct-card {
+      background: var(--bct-card);
+      border-radius: var(--bct-radius);
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 14px rgba(15, 23, 42, 0.04);
+      margin-bottom: 16px;
+    }
+
+    .bct-card h2 {
+      margin: 0 0 14px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--bct-text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bct-card h2::before {
+      content: "";
+      display: inline-block;
+      width: 4px;
+      height: 14px;
+      border-radius: 2px;
+      background: var(--bct-accent);
+    }
+
+    .bct-block + .bct-block {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px dashed var(--bct-border);
+    }
+
+    /* ---------- 码制选择 ---------- */
+    .bct-type-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .bct-type-tabs button {
+      border: 1px solid var(--bct-border);
+      background: #f8fafc;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--bct-text-2);
+      transition: all 0.15s;
+    }
+
+    .bct-type-tabs button:hover {
+      border-color: var(--bct-accent);
+      color: var(--bct-accent);
+    }
+
+    .bct-type-tabs button.active {
+      background: var(--bct-accent);
+      border-color: var(--bct-accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    /* ---------- 表单 ---------- */
+    .bct-field {
+      margin-bottom: 12px;
+    }
+
+    .bct-field:last-child {
+      margin-bottom: 0;
+    }
+
+    .bct-field label {
+      display: block;
+      font-size: 13px;
+      color: #4b5563;
+      margin-bottom: 5px;
+    }
+
+    .bct-required {
+      color: #dc2626;
+      margin-left: 2px;
+    }
+
+    .bct-field input[type="text"] {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--bct-border);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--bct-text);
+      background: #fff;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .bct-field input[type="text"]:focus {
+      border-color: var(--bct-accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .bct-count {
+      text-align: right;
+      font-size: 12px;
+      color: var(--bct-text-2);
+      margin-top: 4px;
+    }
+
+    .bct-hint {
+      margin: 6px 0 0;
+      font-size: 12px;
+      color: var(--bct-text-2);
+    }
+
+    .bct-sample-line {
+      margin-top: 8px;
+    }
+
+    .bct-link-btn {
+      border: 0;
+      background: transparent;
+      color: var(--bct-accent);
+      font-size: 13px;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .bct-link-btn:hover {
+      text-decoration: underline;
+    }
+
+    .bct-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: #4b5563;
+      cursor: pointer;
+    }
+
+    .bct-check input {
+      accent-color: var(--bct-accent);
+      width: 16px;
+      height: 16px;
+    }
+
+    /* ---------- 设置 ---------- */
+    .bct-setting-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 18px;
+    }
+
+    .bct-setting-item {
+      margin-bottom: 14px;
+    }
+
+    .bct-field-label {
+      font-size: 13px;
+      color: #4b5563;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .bct-slider-line {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .bct-slider-line input[type="range"] {
+      flex: 1;
+      accent-color: var(--bct-accent);
+    }
+
+    .bct-slider-value {
+      min-width: 58px;
+      text-align: center;
+      font-size: 13px;
+      background: #eef2f9;
+      border-radius: 6px;
+      padding: 4px 8px;
+      color: var(--bct-accent);
+      font-weight: 600;
+    }
+
+    .bct-color-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .bct-color-item label {
+      display: block;
+      font-size: 13px;
+      color: #4b5563;
+      margin-bottom: 5px;
+    }
+
+    .bct-color-item .bct-color-line {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .bct-color-item input[type="color"] {
+      width: 42px;
+      height: 36px;
+      padding: 2px;
+      border: 1px solid var(--bct-border);
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .bct-color-item input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 10px;
+      border: 1px solid var(--bct-border);
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: Consolas, monospace;
+      text-transform: lowercase;
+      outline: none;
+    }
+
+    .bct-color-item input[type="text"]:focus {
+      border-color: var(--bct-accent);
+    }
+
+    .bct-color-item.disabled {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    /* ---------- 分段选择 ---------- */
+    .bct-seg {
+      display: flex;
+      background: #eef1f6;
+      border-radius: 8px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .bct-seg button {
+      flex: 1;
+      border: 0;
+      background: transparent;
+      padding: 7px 4px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      color: var(--bct-text-2);
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .bct-seg button.active {
+      background: #fff;
+      color: var(--bct-accent);
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+    }
+
+    /* ---------- 按钮 ---------- */
+    .bct-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 0;
+      background: var(--bct-accent);
+      color: #fff;
+      padding: 10px 22px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .bct-btn:hover {
+      background: var(--bct-accent-dark);
+    }
+
+    .bct-btn-ghost {
+      background: #fff;
+      color: var(--bct-text-2);
+      border: 1px solid var(--bct-border);
+      font-weight: 500;
+    }
+
+    .bct-btn-ghost:hover {
+      background: #f8fafc;
+      color: var(--bct-text);
+    }
+
+    .bct-btn-danger {
+      background: #dc2626;
+    }
+
+    .bct-btn-danger:hover {
+      background: #b91c1c;
+    }
+
+    .bct-export-line {
+      display: flex;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .bct-export-line .bct-seg {
+      flex: 1;
+    }
+
+    .bct-export-line .bct-btn {
+      flex-shrink: 0;
+    }
+
+    /* ---------- 预览 ---------- */
+    .bct-preview-box {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 190px;
+      padding: 18px 14px;
+      background:
+        linear-gradient(45deg, #eef0f4 25%, transparent 25%, transparent 75%, #eef0f4 75%),
+        linear-gradient(45deg, #eef0f4 25%, transparent 25%, transparent 75%, #eef0f4 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 10px 10px;
+      border: 1px solid var(--bct-border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    #bct-svg {
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .bct-preview-empty {
+      color: #9ca3af;
+      font-size: 14px;
+      text-align: center;
+      padding: 30px 10px;
+    }
+
+    .bct-preview-empty .bct-preview-icon {
+      font-size: 40px;
+      display: block;
+      margin-bottom: 8px;
+      opacity: 0.5;
+    }
+
+    .bct-error {
+      margin-top: 10px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 13px;
+    }
+
+    .bct-warn {
+      margin-top: 10px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 13px;
+    }
+
+    .bct-tip {
+      margin: 12px 0 0;
+      font-size: 12px;
+      color: var(--bct-text-2);
+    }
+
+    /* ---------- 扫描器布局 ---------- */
+    .bct-scan-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .bct-video-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #0f172a;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .bct-video-box video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .bct-video-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      color: #64748b;
+      font-size: 13px;
+      text-align: center;
+      padding: 0 12px;
+    }
+
+    .bct-video-placeholder .bct-preview-icon {
+      font-size: 42px;
+      opacity: 0.6;
+    }
+
+    .bct-video-status {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 8px 12px;
+      background: rgba(15, 23, 42, 0.65);
+      color: #e2e8f0;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .bct-scan-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* ---------- 上传区 ---------- */
+    .bct-dropzone {
+      border: 2px dashed var(--bct-border);
+      border-radius: 10px;
+      padding: 34px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s;
+      background: #fafbfd;
+    }
+
+    .bct-dropzone:hover,
+    .bct-dropzone.bct-dragover {
+      border-color: var(--bct-accent);
+      background: #f0f5ff;
+    }
+
+    .bct-dropzone .bct-preview-icon {
+      font-size: 38px;
+      display: block;
+      margin-bottom: 8px;
+      opacity: 0.6;
+    }
+
+    .bct-dropzone strong {
+      color: var(--bct-accent);
+    }
+
+    .bct-dropzone p {
+      margin: 6px 0 0;
+      font-size: 12px;
+      color: var(--bct-text-2);
+    }
+
+    .bct-image-preview {
+      display: none;
+      margin-top: 12px;
+    }
+
+    .bct-image-preview.show {
+      display: block;
+    }
+
+    .bct-image-preview img {
+      max-width: 100%;
+      max-height: 220px;
+      border-radius: 8px;
+      border: 1px solid var(--bct-border);
+      display: block;
+      margin: 0 auto;
+    }
+
+    /* ---------- 结果 ---------- */
+    .bct-result-meta {
+      margin-bottom: 10px;
+    }
+
+    .bct-badge {
+      display: inline-block;
+      background: #e8efff;
+      color: var(--bct-accent-dark);
+      border-radius: 999px;
+      padding: 3px 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .bct-result-text {
+      background: #f8fafc;
+      border: 1px solid var(--bct-border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-family: Consolas, "Courier New", monospace;
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 220px;
+      overflow: auto;
+      margin: 0 0 12px;
+    }
+
+    .bct-result-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* ---------- 提示条 ---------- */
+    #bct-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 32px;
+      transform: translateX(-50%) translateY(20px);
+      background: #111827;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s;
+      z-index: 999;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+      max-width: 86vw;
+    }
+
+    #bct-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .bct-hidden {
+      display: none !important;
+    }
+
+    /* ---------- 响应式 ---------- */
+    @media (max-width: 900px) {
+      .bct-scan-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .bct-setting-grid,
+      .bct-color-row {
+        grid-template-columns: 1fr;
+      }
+
+      .bct-export-line {
+        flex-direction: column;
+      }
+    }
+  </style>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+</head>
+<body>
+  <div class="bct-container">
+    <header class="bct-header">
+      <h1>条形码工具</h1>
+      <p>在线条形码生成器与扫描器：支持 CODE 128、CODE 39、EAN-13、UPC-A、ITF-14 等常见一维码，可导出 PNG / JPEG / SVG / WebP。全部计算在浏览器本地完成，不上传任何数据。</p>
+      <div class="bct-sibling"><a href="./index.html">← 返回二维码工具</a></div>
+    </header>
+
+    <nav class="bct-mode-tabs" id="bct-mode-tabs">
+      <button type="button" data-mode="generator" class="active">条形码生成器</button>
+      <button type="button" data-mode="scanner">条形码扫描器</button>
+    </nav>
+
+    <!-- ==================== 生成器 ==================== -->
+    <section class="bct-panel active" id="bct-panel-generator">
+      <div class="bct-card">
+        <h2>实时预览</h2>
+        <div class="bct-preview-box">
+          <svg id="bct-svg" class="bct-hidden" xmlns="http://www.w3.org/2000/svg"></svg>
+          <div class="bct-preview-empty" id="bct-preview-empty">
+            <span class="bct-preview-icon">▌▌▌▌▌</span>
+            在下方输入内容后将自动生成条形码
+          </div>
+        </div>
+        <div class="bct-error bct-hidden" id="bct-gen-error"></div>
+        <div class="bct-warn bct-hidden" id="bct-gen-warn"></div>
+        <p class="bct-tip">提示：条形码对对比度敏感，请保持深色条、浅色背景；导出位图时按 2 倍分辨率渲染，保证打印与识别清晰度。</p>
+      </div>
+
+      <div class="bct-card">
+        <!-- 码制与内容 -->
+        <div class="bct-block">
+          <h2>码制与内容</h2>
+          <div class="bct-type-tabs" id="bct-format-tabs">
+            <button type="button" data-format="CODE128" class="active">CODE 128</button>
+            <button type="button" data-format="CODE39">CODE 39</button>
+            <button type="button" data-format="CODE93">CODE 93</button>
+            <button type="button" data-format="EAN13">EAN-13</button>
+            <button type="button" data-format="EAN8">EAN-8</button>
+            <button type="button" data-format="UPC">UPC-A</button>
+            <button type="button" data-format="ITF">ITF</button>
+            <button type="button" data-format="ITF14">ITF-14</button>
+            <button type="button" data-format="MSI">MSI</button>
+            <button type="button" data-format="codabar">Codabar</button>
+            <button type="button" data-format="pharmacode">Pharmacode</button>
+          </div>
+
+          <div class="bct-field">
+            <label for="bct-value">内容<span class="bct-required">*</span></label>
+            <input type="text" id="bct-value" maxlength="80" autocomplete="off" spellcheck="false" placeholder="请输入要编码的内容">
+            <div class="bct-count"><span id="bct-value-count">0</span>/80</div>
+            <p class="bct-hint" id="bct-format-hint"></p>
+            <div class="bct-sample-line">
+              <button type="button" class="bct-link-btn" id="bct-sample-btn">填入示例内容</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 外观设置 -->
+        <div class="bct-block">
+          <h2>外观设置</h2>
+          <div class="bct-setting-grid">
+            <div class="bct-setting-item">
+              <label class="bct-field-label" for="bct-width">条宽</label>
+              <div class="bct-slider-line">
+                <input type="range" id="bct-width" min="1" max="6" step="1" value="2">
+                <span class="bct-slider-value" id="bct-width-value">2 px</span>
+              </div>
+            </div>
+            <div class="bct-setting-item">
+              <label class="bct-field-label" for="bct-height">高度</label>
+              <div class="bct-slider-line">
+                <input type="range" id="bct-height" min="40" max="200" step="10" value="100">
+                <span class="bct-slider-value" id="bct-height-value">100 px</span>
+              </div>
+            </div>
+            <div class="bct-setting-item">
+              <label class="bct-field-label" for="bct-margin">四周留白</label>
+              <div class="bct-slider-line">
+                <input type="range" id="bct-margin" min="0" max="40" step="2" value="10">
+                <span class="bct-slider-value" id="bct-margin-value">10 px</span>
+              </div>
+            </div>
+            <div class="bct-setting-item">
+              <label class="bct-field-label" for="bct-fontsize">文字大小</label>
+              <div class="bct-slider-line">
+                <input type="range" id="bct-fontsize" min="10" max="32" step="2" value="20">
+                <span class="bct-slider-value" id="bct-fontsize-value">20 px</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bct-setting-item">
+            <span class="bct-field-label">颜色设置</span>
+            <div class="bct-color-row">
+              <div class="bct-color-item">
+                <label for="bct-color-line">条与文字颜色</label>
+                <div class="bct-color-line">
+                  <input type="color" id="bct-color-line" value="#000000">
+                  <input type="text" id="bct-color-line-hex" value="#000000" maxlength="7" spellcheck="false">
+                </div>
+              </div>
+              <div class="bct-color-item" id="bct-bg-item">
+                <label for="bct-color-bg">背景色</label>
+                <div class="bct-color-line">
+                  <input type="color" id="bct-color-bg" value="#ffffff">
+                  <input type="text" id="bct-color-bg-hex" value="#ffffff" maxlength="7" spellcheck="false">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bct-setting-item">
+            <label class="bct-check"><input type="checkbox" id="bct-display-value" checked>显示底部文字</label>
+          </div>
+          <div class="bct-setting-item">
+            <label class="bct-check"><input type="checkbox" id="bct-transparent">透明背景（JPEG 导出时自动填充白色）</label>
+          </div>
+        </div>
+
+        <!-- 导出 -->
+        <div class="bct-block">
+          <h2>导出</h2>
+          <div class="bct-export-line">
+            <div class="bct-seg" id="bct-ext-seg">
+              <button type="button" data-ext="png" class="active">PNG</button>
+              <button type="button" data-ext="jpeg">JPEG</button>
+              <button type="button" data-ext="svg">SVG</button>
+              <button type="button" data-ext="webp">WebP</button>
+            </div>
+            <button type="button" class="bct-btn" id="bct-export-btn">⬇ 导出条形码</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 扫描器 ==================== -->
+    <section class="bct-panel" id="bct-panel-scanner">
+      <div class="bct-scan-grid">
+        <div class="bct-card">
+          <h2>摄像头扫描</h2>
+          <div class="bct-video-box">
+            <video id="bct-video" autoplay playsinline muted></video>
+            <div class="bct-video-placeholder" id="bct-video-placeholder">
+              <span class="bct-preview-icon">📷</span>
+              点击「启动摄像头」开始实时扫描
+            </div>
+            <div class="bct-video-status bct-hidden" id="bct-video-status"></div>
+          </div>
+          <div class="bct-scan-actions">
+            <button type="button" class="bct-btn" id="bct-camera-start">启动摄像头</button>
+            <button type="button" class="bct-btn bct-btn-danger bct-hidden" id="bct-camera-stop">停止</button>
+            <button type="button" class="bct-btn bct-btn-ghost bct-hidden" id="bct-camera-switch">切换摄像头</button>
+          </div>
+          <p class="bct-tip">提示：条形码需完整入镜并尽量保持水平，条码越长越要靠近镜头；识别成功后会自动停止摄像头。</p>
+        </div>
+
+        <div class="bct-card">
+          <h2>上传图片识别</h2>
+          <div class="bct-dropzone" id="bct-dropzone">
+            <span class="bct-preview-icon">🖼️</span>
+            <div><strong>点击选择</strong> 或拖拽图片到此处</div>
+            <p>支持 JPEG、PNG、GIF、BMP、WebP 等格式，也可以直接 Ctrl + V 粘贴图片</p>
+          </div>
+          <input type="file" id="bct-file-input" accept="image/*" class="bct-hidden">
+          <div class="bct-image-preview" id="bct-image-preview">
+            <img id="bct-image-thumb" alt="待识别图片预览">
+          </div>
+          <p class="bct-tip">支持 CODE 128 / 39 / 93、EAN-13 / 8、UPC-A / E、ITF、Codabar、GS1 DataBar 等常见一维码；MSI 与 Pharmacode 暂不支持识别。</p>
+        </div>
+      </div>
+
+      <div class="bct-card bct-hidden" id="bct-result-card">
+        <h2>解码结果</h2>
+        <div class="bct-result-meta"><span class="bct-badge" id="bct-result-format">—</span></div>
+        <div class="bct-result-text" id="bct-result-text"></div>
+        <div class="bct-result-actions">
+          <button type="button" class="bct-btn" id="bct-copy-btn">复制内容</button>
+          <button type="button" class="bct-btn bct-btn-ghost bct-hidden" id="bct-open-btn">打开链接 ↗</button>
+          <button type="button" class="bct-btn bct-btn-ghost bct-hidden" id="bct-to-gen-btn">在生成器中打开</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="bct-toast"></div>
+
+  <script src="./jsbarcode-3.12.3.min.js"></script>
+  <script src="./zxing-0.23.0.min.js"></script>
+  <script>
+    /* ================================================================
+     * 通用工具
+     * ================================================================ */
+    function $(sel) { return document.querySelector(sel); }
+    function $$(sel) { return document.querySelectorAll(sel); }
+
+    var toastTimer = null;
+    function showToast(msg) {
+      var el = $('#bct-toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2200);
+    }
+
+    function downloadBlob(blob, filename) {
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    }
+
+    function luminance(hex) {
+      var m = /^#?([0-9a-f]{6})$/i.exec(hex);
+      if (!m) return null;
+      var v = parseInt(m[1], 16);
+      var r = (v >> 16) & 255, g = (v >> 8) & 255, b = v & 255;
+      return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    }
+
+    /* ================================================================
+     * 模式切换（生成器 / 扫描器）
+     * ================================================================ */
+    function switchMode(mode) {
+      $$('#bct-mode-tabs button').forEach(function (b) {
+        b.classList.toggle('active', b.dataset.mode === mode);
+      });
+      $('#bct-panel-generator').classList.toggle('active', mode === 'generator');
+      $('#bct-panel-scanner').classList.toggle('active', mode === 'scanner');
+      if (mode !== 'scanner') stopCamera();
+    }
+
+    $$('#bct-mode-tabs button').forEach(function (btn) {
+      btn.addEventListener('click', function () { switchMode(btn.dataset.mode); });
+    });
+
+    /* ================================================================
+     * 码制定义与校验
+     * ================================================================ */
+    function ean13Check(d) {
+      var s = 0;
+      for (var i = 0; i < 12; i++) s += (+d[i]) * (i % 2 ? 3 : 1);
+      return (10 - s % 10) % 10;
+    }
+
+    function ean8Check(d) {
+      var s = 0;
+      for (var i = 0; i < 7; i++) s += (+d[i]) * (i % 2 ? 1 : 3);
+      return (10 - s % 10) % 10;
+    }
+
+    function upcCheck(d) {
+      var s = 0;
+      for (var i = 0; i < 11; i++) s += (+d[i]) * (i % 2 ? 1 : 3);
+      return (10 - s % 10) % 10;
+    }
+
+    function itf14Check(d) {
+      var s = 0;
+      for (var i = 0; i < 13; i++) s += (+d[i]) * (3 - (i % 2) * 2);
+      return Math.ceil(s / 10) * 10 - s;
+    }
+
+    function upper(v) { return v.toUpperCase(); }
+
+    var FORMATS = {
+      CODE128: {
+        hint: '可编码任意可打印 ASCII 字符（英文、数字、半角符号），不支持中文；建议不超过 48 位。',
+        sample: 'ABC-123456',
+        validate: function (v) {
+          if (!/^[\x20-\x7E]+$/.test(v)) return 'CODE 128 仅支持英文、数字与半角符号，不支持中文';
+          return '';
+        }
+      },
+      CODE39: {
+        hint: '支持 0-9、A-Z 与 - . 空格 $ / + % ，小写字母会自动转为大写。',
+        sample: 'CODE39-TEST',
+        normalize: upper,
+        validate: function (v) {
+          if (!/^[0-9A-Z\-. $\/+%]+$/.test(v)) return 'CODE 39 仅支持 0-9、A-Z 与 - . 空格 $ / + %';
+          return '';
+        }
+      },
+      CODE93: {
+        hint: '支持 0-9、A-Z 与 - . 空格 $ / + % ，小写字母会自动转为大写，自带双校验符。',
+        sample: 'CODE93-123',
+        normalize: upper,
+        validate: function (v) {
+          if (!/^[0-9A-Z\-. $\/+%]+$/.test(v)) return 'CODE 93 仅支持 0-9、A-Z 与 - . 空格 $ / + %';
+          return '';
+        }
+      },
+      EAN13: {
+        hint: '商品条码：输入 12 位数字自动补校验位，或输入 13 位数字（校验位需正确）。',
+        sample: '690123456789',
+        validate: function (v) {
+          if (/^\d{12}$/.test(v)) return '';
+          if (/^\d{13}$/.test(v)) {
+            return (+v[12] === ean13Check(v)) ? '' : '第 13 位校验位不正确，正确校验位应为 ' + ean13Check(v);
+          }
+          return 'EAN-13 需要 12 位或 13 位数字';
+        }
+      },
+      EAN8: {
+        hint: '短版商品条码：输入 7 位数字自动补校验位，或输入 8 位数字（校验位需正确）。',
+        sample: '9638507',
+        validate: function (v) {
+          if (/^\d{7}$/.test(v)) return '';
+          if (/^\d{8}$/.test(v)) {
+            return (+v[7] === ean8Check(v)) ? '' : '第 8 位校验位不正确，正确校验位应为 ' + ean8Check(v);
+          }
+          return 'EAN-8 需要 7 位或 8 位数字';
+        }
+      },
+      UPC: {
+        hint: '北美商品条码：输入 11 位数字自动补校验位，或输入 12 位数字（校验位需正确）。',
+        sample: '01234567890',
+        validate: function (v) {
+          if (/^\d{11}$/.test(v)) return '';
+          if (/^\d{12}$/.test(v)) {
+            return (+v[11] === upcCheck(v)) ? '' : '第 12 位校验位不正确，正确校验位应为 ' + upcCheck(v);
+          }
+          return 'UPC-A 需要 11 位或 12 位数字';
+        }
+      },
+      ITF: {
+        hint: '交叉二五码：仅支持偶数位数字（2 位一组编码）。',
+        sample: '12345678',
+        validate: function (v) {
+          return /^(\d{2})+$/.test(v) ? '' : 'ITF 需要偶数位数字';
+        }
+      },
+      ITF14: {
+        hint: '物流外箱码：输入 13 位数字自动补校验位，或输入 14 位数字（校验位需正确）。',
+        sample: '1234567890123',
+        validate: function (v) {
+          if (/^\d{13}$/.test(v)) return '';
+          if (/^\d{14}$/.test(v)) {
+            return (+v[13] === itf14Check(v)) ? '' : '第 14 位校验位不正确，正确校验位应为 ' + itf14Check(v);
+          }
+          return 'ITF-14 需要 13 位或 14 位数字';
+        }
+      },
+      MSI: {
+        hint: '仅支持数字，常见于库存与资产标签。',
+        sample: '12345678',
+        validate: function (v) {
+          return /^\d+$/.test(v) ? '' : 'MSI 仅支持数字';
+        }
+      },
+      codabar: {
+        hint: '支持 0-9 与 - $ : / . + ，起止符 A–D 可成对省略（省略时自动补 A）。',
+        sample: '12345678',
+        normalize: upper,
+        validate: function (v) {
+          if (/^[0-9$\-:.+\/]+$/.test(v)) return '';
+          if (/^[A-D][0-9$\-:.+\/]+[A-D]$/.test(v)) return '';
+          return 'Codabar 仅支持 0-9 与 - $ : / . + ，起止符 A–D 需成对出现';
+        }
+      },
+      pharmacode: {
+        hint: '医药行业编码：仅支持数字，取值范围 3 – 131070。',
+        sample: '1234',
+        validate: function (v) {
+          if (!/^\d+$/.test(v)) return 'Pharmacode 仅支持数字';
+          var n = parseInt(v, 10);
+          if (n < 3 || n > 131070) return 'Pharmacode 取值范围为 3 – 131070';
+          return '';
+        }
+      }
+    };
+
+    /* ================================================================
+     * 生成器
+     * ================================================================ */
+    var gen = {
+      format: 'CODE128',
+      width: 2,
+      height: 100,
+      margin: 10,
+      fontSize: 20,
+      lineColor: '#000000',
+      background: '#ffffff',
+      transparent: false,
+      displayValue: true,
+      ext: 'png',
+      ready: false,
+      value: ''
+    };
+
+    function updateFormatUI() {
+      var def = FORMATS[gen.format];
+      $('#bct-format-hint').textContent = def.hint;
+      $('#bct-value').placeholder = '示例：' + def.sample;
+    }
+
+    function updateCount() {
+      $('#bct-value-count').textContent = $('#bct-value').value.length;
+    }
+
+    function selectFormat(format) {
+      if (!FORMATS[format]) return;
+      gen.format = format;
+      $$('#bct-format-tabs button').forEach(function (b) {
+        b.classList.toggle('active', b.dataset.format === format);
+      });
+      updateFormatUI();
+    }
+
+    function normalizeValue(raw) {
+      var def = FORMATS[gen.format];
+      var v = String(raw).trim();
+      return def.normalize ? def.normalize(v) : v;
+    }
+
+    function showPreviewError(msg) {
+      $('#bct-svg').classList.add('bct-hidden');
+      $('#bct-preview-empty').classList.remove('bct-hidden');
+      $('#bct-gen-error').textContent = msg;
+      $('#bct-gen-error').classList.remove('bct-hidden');
+      $('#bct-gen-warn').classList.add('bct-hidden');
+      gen.ready = false;
+    }
+
+    function render() {
+      var errEl = $('#bct-gen-error');
+      var warnEl = $('#bct-gen-warn');
+      var svg = $('#bct-svg');
+      var emptyEl = $('#bct-preview-empty');
+      errEl.classList.add('bct-hidden');
+      warnEl.classList.add('bct-hidden');
+      gen.ready = false;
+
+      var value = normalizeValue($('#bct-value').value);
+      if (!value) {
+        svg.classList.add('bct-hidden');
+        emptyEl.classList.remove('bct-hidden');
+        return;
+      }
+
+      var invalid = FORMATS[gen.format].validate(value);
+      if (invalid) {
+        showPreviewError(invalid);
+        return;
+      }
+
+      try {
+        JsBarcode(svg, value, {
+          format: gen.format,
+          width: gen.width,
+          height: gen.height,
+          margin: gen.margin,
+          displayValue: gen.displayValue,
+          fontSize: gen.fontSize,
+          textMargin: 4,
+          lineColor: gen.lineColor,
+          background: gen.transparent ? null : gen.background
+        });
+      } catch (e) {
+        showPreviewError('生成失败：' + ((e && e.message) || '内容不符合该码制要求'));
+        return;
+      }
+
+      gen.ready = true;
+      gen.value = value;
+      emptyEl.classList.add('bct-hidden');
+      svg.classList.remove('bct-hidden');
+
+      // 提醒：对比度、宽度
+      var warns = [];
+      var lf = luminance(gen.lineColor);
+      if (gen.transparent) {
+        if (lf !== null && lf > 0.75) warns.push('当前为透明背景且条色较浅，在白色页面上可能看不见。');
+      } else {
+        var lb = luminance(gen.background);
+        if (lf !== null && lb !== null && Math.abs(lf - lb) < 0.25) {
+          warns.push('条色与背景色对比度过低，可能导致无法扫描。');
+        }
+      }
+      var w = parseFloat(svg.getAttribute('width')) || 0;
+      if (w > 1400) warns.push('当前条码宽度约 ' + Math.round(w) + 'px，较为宽长，建议减小内容或条宽后再打印。');
+      if (warns.length) {
+        warnEl.textContent = warns.join(' ');
+        warnEl.classList.remove('bct-hidden');
+      }
+    }
+
+    var renderTimer = null;
+    function scheduleRender() {
+      clearTimeout(renderTimer);
+      renderTimer = setTimeout(render, 150);
+    }
+
+    $$('#bct-format-tabs button').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        selectFormat(btn.dataset.format);
+        scheduleRender();
+      });
+    });
+
+    $('#bct-value').addEventListener('input', function () {
+      updateCount();
+      scheduleRender();
+    });
+
+    $('#bct-sample-btn').addEventListener('click', function () {
+      $('#bct-value').value = FORMATS[gen.format].sample;
+      updateCount();
+      render();
+    });
+
+    $$('#bct-panel-generator input[type="range"], #bct-panel-generator input[type="checkbox"]')
+      .forEach(function (el) {
+        el.addEventListener('input', scheduleRender);
+        el.addEventListener('change', scheduleRender);
+      });
+
+    $('#bct-width').addEventListener('input', function () {
+      gen.width = parseFloat(this.value);
+      $('#bct-width-value').textContent = gen.width + ' px';
+    });
+
+    $('#bct-height').addEventListener('input', function () {
+      gen.height = parseInt(this.value, 10);
+      $('#bct-height-value').textContent = gen.height + ' px';
+    });
+
+    $('#bct-margin').addEventListener('input', function () {
+      gen.margin = parseInt(this.value, 10);
+      $('#bct-margin-value').textContent = gen.margin + ' px';
+    });
+
+    $('#bct-fontsize').addEventListener('input', function () {
+      gen.fontSize = parseInt(this.value, 10);
+      $('#bct-fontsize-value').textContent = gen.fontSize + ' px';
+    });
+
+    $('#bct-display-value').addEventListener('change', function () {
+      gen.displayValue = this.checked;
+    });
+
+    $('#bct-transparent').addEventListener('change', function () {
+      gen.transparent = this.checked;
+      $('#bct-bg-item').classList.toggle('disabled', gen.transparent);
+    });
+
+    /* ---------- 颜色 ---------- */
+    function bindColor(colorId, hexId, key) {
+      var colorEl = $(colorId);
+      var hexEl = $(hexId);
+      colorEl.addEventListener('input', function () {
+        hexEl.value = colorEl.value;
+        gen[key] = colorEl.value;
+        scheduleRender();
+      });
+      hexEl.addEventListener('change', function () {
+        var v = hexEl.value.trim();
+        if (/^#[0-9a-fA-F]{6}$/.test(v) || /^#[0-9a-fA-F]{3}$/.test(v)) {
+          colorEl.value = v.length === 4
+            ? '#' + v[1] + v[1] + v[2] + v[2] + v[3] + v[3]
+            : v;
+          gen[key] = colorEl.value;
+          hexEl.value = gen[key].toLowerCase();
+        } else {
+          hexEl.value = gen[key];
+          showToast('请输入合法的十六进制颜色，例如 #2563eb');
+        }
+        scheduleRender();
+      });
+    }
+    bindColor('#bct-color-line', '#bct-color-line-hex', 'lineColor');
+    bindColor('#bct-color-bg', '#bct-color-bg-hex', 'background');
+
+    /* ---------- 导出 ---------- */
+    $$('#bct-ext-seg button').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        $$('#bct-ext-seg button').forEach(function (b) { b.classList.toggle('active', b === btn); });
+        gen.ext = btn.dataset.ext;
+      });
+    });
+
+    function currentSvgString() {
+      var svg = $('#bct-svg');
+      var clone = svg.cloneNode(true);
+      clone.removeAttribute('class');
+      clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      return new XMLSerializer().serializeToString(clone);
+    }
+
+    function exportRaster(mime, ext, name) {
+      var svg = $('#bct-svg');
+      var w = parseFloat(svg.getAttribute('width')) || 0;
+      var h = parseFloat(svg.getAttribute('height')) || 0;
+      if (!w || !h) {
+        showToast('导出失败：无法获取条码尺寸');
+        return;
+      }
+      var scale = 2;
+      var img = new Image();
+      img.onload = function () {
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.round(w * scale);
+        canvas.height = Math.round(h * scale);
+        var ctx = canvas.getContext('2d');
+        if (mime === 'image/jpeg') {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(function (blob) {
+          if (!blob || (mime !== 'image/png' && blob.type !== mime)) {
+            canvas.toBlob(function (pngBlob) {
+              downloadBlob(pngBlob, name + '.png');
+            }, 'image/png');
+            showToast('当前浏览器不支持导出该格式，已改为 PNG');
+            return;
+          }
+          downloadBlob(blob, name + '.' + ext);
+          showToast('已导出 ' + ext.toUpperCase());
+        }, mime, 0.92);
+      };
+      img.onerror = function () { showToast('导出失败，请改用 SVG 格式'); };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(currentSvgString());
+    }
+
+    $('#bct-export-btn').addEventListener('click', function () {
+      if (!gen.ready) {
+        showToast('请先输入有效内容生成条形码');
+        return;
+      }
+      var name = 'barcode-' + gen.format.toLowerCase() + '-' + Date.now();
+      if (gen.ext === 'svg') {
+        var blob = new Blob([currentSvgString()], { type: 'image/svg+xml;charset=utf-8' });
+        downloadBlob(blob, name + '.svg');
+        showToast('已导出 SVG');
+        return;
+      }
+      var mimes = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp' };
+      exportRaster(mimes[gen.ext], gen.ext, name);
+    });
+
+    /* ================================================================
+     * 扫描器
+     * ================================================================ */
+    var NATIVE_FORMATS = ['code_128', 'code_39', 'code_93', 'ean_13', 'ean_8',
+      'upc_a', 'upc_e', 'itf', 'codabar', 'rss_14', 'rss_expanded'];
+    var ZXING_FORMATS = ['CODE_128', 'CODE_39', 'CODE_93', 'EAN_13', 'EAN_8',
+      'UPC_A', 'UPC_E', 'ITF', 'CODABAR', 'RSS_14', 'RSS_EXPANDED'];
+
+    var FORMAT_LABELS = {
+      CODE_128: 'CODE 128',
+      CODE_39: 'CODE 39',
+      CODE_93: 'CODE 93',
+      EAN_13: 'EAN-13',
+      EAN_8: 'EAN-8',
+      UPC_A: 'UPC-A',
+      UPC_E: 'UPC-E',
+      ITF: 'ITF',
+      CODABAR: 'Codabar',
+      RSS_14: 'GS1 DataBar',
+      RSS_EXPANDED: 'GS1 DataBar Expanded'
+    };
+
+    // 解码得到的码制 -> 生成器码制
+    var DECODED_TO_GEN = {
+      CODE_128: 'CODE128',
+      CODE_39: 'CODE39',
+      CODE_93: 'CODE93',
+      EAN_13: 'EAN13',
+      EAN_8: 'EAN8',
+      UPC_A: 'UPC',
+      CODABAR: 'codabar'
+    };
+
+    function genFormatFor(format, text) {
+      if (format === 'ITF') return /^\d{14}$/.test(text) ? 'ITF14' : 'ITF';
+      return DECODED_TO_GEN[format] || null;
+    }
+
+    function formatLabel(format) {
+      return FORMAT_LABELS[String(format || '').toUpperCase()] || String(format || '未知码制');
+    }
+
+    var nativeDetector = null;
+    if ('BarcodeDetector' in window) {
+      try {
+        nativeDetector = new window.BarcodeDetector({ formats: NATIVE_FORMATS });
+      } catch (e) {
+        nativeDetector = null;
+      }
+    }
+
+    var scanCanvas = document.createElement('canvas');
+    var zxReader = null;
+
+    function zxingDecode(canvas) {
+      var ZX = window.ZXing;
+      if (!ZX) return null;
+      try {
+        if (!zxReader) {
+          zxReader = new ZX.MultiFormatReader();
+          var hints = new Map();
+          hints.set(ZX.DecodeHintType.POSSIBLE_FORMATS, ZXING_FORMATS
+            .map(function (n) { return ZX.BarcodeFormat[n]; })
+            .filter(Boolean));
+          hints.set(ZX.DecodeHintType.TRY_HARDER, true);
+          zxReader.setHints(hints);
+        }
+        var source = new ZX.HTMLCanvasElementLuminanceSource(canvas, false);
+        var bitmap = new ZX.BinaryBitmap(new ZX.HybridBinarizer(source));
+        var res = zxReader.decodeWithState(bitmap);
+        if (!res) return null;
+        return { text: res.getText(), format: ZX.BarcodeFormat[res.getBarcodeFormat()] || '' };
+      } catch (e) {
+        return null;
+      } finally {
+        try { if (zxReader) zxReader.reset(); } catch (e2) {}
+      }
+    }
+
+    function rotateCanvas(src, deg) {
+      var c = document.createElement('canvas');
+      var sw = src.width, sh = src.height;
+      if (deg === 90 || deg === 270) {
+        c.width = sh;
+        c.height = sw;
+      } else {
+        c.width = sw;
+        c.height = sh;
+      }
+      var ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.translate(c.width / 2, c.height / 2);
+      ctx.rotate(deg * Math.PI / 180);
+      ctx.drawImage(src, -sw / 2, -sh / 2);
+      return c;
+    }
+
+    function invertCanvas(src) {
+      var c = document.createElement('canvas');
+      c.width = src.width;
+      c.height = src.height;
+      var ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(src, 0, 0);
+      // difference + 白色填充 = 逐像素反色，用于识别白条黑底的条码
+      ctx.globalCompositeOperation = 'difference';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, c.width, c.height);
+      return c;
+    }
+
+    function decodeCanvas(canvas, allowInvert) {
+      if (!canvas.width || !canvas.height) return Promise.resolve(null);
+      var native = nativeDetector
+        ? nativeDetector.detect(canvas).then(function (results) {
+          if (results && results.length && results[0].rawValue) {
+            return { text: results[0].rawValue, format: String(results[0].format || '').toUpperCase() };
+          }
+          return null;
+        }).catch(function () { return null; })
+        : Promise.resolve(null);
+
+      return native.then(function (res) {
+        if (res) return res;
+        // 竖拍或倒置的图片再试一次
+        var hit = zxingDecode(canvas) ||
+          zxingDecode(rotateCanvas(canvas, 90)) ||
+          zxingDecode(rotateCanvas(canvas, 270));
+        if (hit || !allowInvert) return hit || null;
+        var inverted = invertCanvas(canvas);
+        return zxingDecode(inverted) ||
+          zxingDecode(rotateCanvas(inverted, 90)) ||
+          zxingDecode(rotateCanvas(inverted, 270)) ||
+          null;
+      });
+    }
+
+    /* ---------- 结果展示 ---------- */
+    var lastResult = '';
+    var lastFormat = '';
+
+    function showResult(res) {
+      lastResult = res.text;
+      lastFormat = String(res.format || '').toUpperCase();
+      $('#bct-result-format').textContent = formatLabel(lastFormat);
+      $('#bct-result-text').textContent = res.text;
+      $('#bct-open-btn').classList.toggle('bct-hidden', !/^https?:\/\//i.test(res.text.trim()));
+      $('#bct-to-gen-btn').classList.toggle('bct-hidden', !genFormatFor(lastFormat, res.text));
+      $('#bct-result-card').classList.remove('bct-hidden');
+      $('#bct-result-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    $('#bct-copy-btn').addEventListener('click', function () {
+      if (!lastResult) return;
+      var done = function () { showToast('已复制到剪贴板'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastResult).then(done, function () { fallbackCopy(); });
+      } else {
+        fallbackCopy();
+      }
+      function fallbackCopy() {
+        var ta = document.createElement('textarea');
+        ta.value = lastResult;
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          done();
+        } catch (e) {
+          showToast('复制失败，请手动选择复制');
+        }
+        document.body.removeChild(ta);
+      }
+    });
+
+    $('#bct-open-btn').addEventListener('click', function () {
+      var url = lastResult.trim();
+      if (/^https?:\/\//i.test(url)) window.open(url, '_blank', 'noopener');
+    });
+
+    $('#bct-to-gen-btn').addEventListener('click', function () {
+      var key = genFormatFor(lastFormat, lastResult);
+      if (!key) return;
+      selectFormat(key);
+      $('#bct-value').value = lastResult;
+      updateCount();
+      switchMode('generator');
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('已填入生成器');
+    });
+
+    /* ---------- 图片识别 ---------- */
+    function scanImageFile(file) {
+      if (!file) return;
+      if (!file.type || file.type.indexOf('image/') !== 0) {
+        showToast('请选择图片文件');
+        return;
+      }
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        // 超大图先等比缩小，加快解码
+        var maxSide = 2000;
+        var scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        scanCanvas.width = Math.max(1, Math.round(img.width * scale));
+        scanCanvas.height = Math.max(1, Math.round(img.height * scale));
+        var ctx = scanCanvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, scanCanvas.width, scanCanvas.height);
+        URL.revokeObjectURL(url);
+
+        $('#bct-image-thumb').src = img.src;
+        $('#bct-image-preview').classList.add('show');
+
+        decodeCanvas(scanCanvas, true).then(function (res) {
+          if (res) {
+            showResult(res);
+            showToast('识别成功');
+            try { navigator.vibrate && navigator.vibrate(150); } catch (e) {}
+          } else {
+            showToast('未识别到条形码，请确保图片清晰、完整');
+          }
+        });
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        showToast('图片加载失败，请换一张试试');
+      };
+      img.src = url;
+    }
+
+    $('#bct-dropzone').addEventListener('click', function () {
+      $('#bct-file-input').click();
+    });
+    $('#bct-file-input').addEventListener('change', function () {
+      scanImageFile(this.files && this.files[0]);
+      this.value = '';
+    });
+
+    var dropzone = $('#bct-dropzone');
+    ['dragenter', 'dragover'].forEach(function (ev) {
+      dropzone.addEventListener(ev, function (e) {
+        e.preventDefault();
+        dropzone.classList.add('bct-dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach(function (ev) {
+      dropzone.addEventListener(ev, function (e) {
+        e.preventDefault();
+        dropzone.classList.remove('bct-dragover');
+      });
+    });
+    dropzone.addEventListener('drop', function (e) {
+      var file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      scanImageFile(file);
+    });
+
+    // Ctrl + V 粘贴图片
+    document.addEventListener('paste', function (e) {
+      if (!$('#bct-panel-scanner').classList.contains('active')) return;
+      var items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].type && items[i].type.indexOf('image/') === 0) {
+          scanImageFile(items[i].getAsFile());
+          e.preventDefault();
+          return;
+        }
+      }
+    });
+
+    /* ---------- 摄像头扫描 ---------- */
+    var cameraStream = null;
+    var scanTimer = null;
+    var cameraFacing = 'environment';
+
+    function setVideoStatus(msg) {
+      var el = $('#bct-video-status');
+      if (!msg) {
+        el.classList.add('bct-hidden');
+        return;
+      }
+      el.textContent = msg;
+      el.classList.remove('bct-hidden');
+    }
+
+    function stopCamera() {
+      if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(function (t) { t.stop(); });
+        cameraStream = null;
+      }
+      var video = $('#bct-video');
+      if (video) video.srcObject = null;
+      $('#bct-video-placeholder').classList.remove('bct-hidden');
+      setVideoStatus('');
+      $('#bct-camera-start').classList.remove('bct-hidden');
+      $('#bct-camera-stop').classList.add('bct-hidden');
+      $('#bct-camera-switch').classList.add('bct-hidden');
+    }
+
+    function startCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('当前环境不支持摄像头（需要 HTTPS 或本地文件直开）');
+        return;
+      }
+      stopCamera();
+      navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          facingMode: cameraFacing,
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        }
+      }).then(function (stream) {
+        cameraStream = stream;
+        var video = $('#bct-video');
+        video.srcObject = stream;
+        return video.play();
+      }).then(function () {
+        $('#bct-video-placeholder').classList.add('bct-hidden');
+        $('#bct-camera-start').classList.add('bct-hidden');
+        $('#bct-camera-stop').classList.remove('bct-hidden');
+        $('#bct-camera-switch').classList.remove('bct-hidden');
+        setVideoStatus('正在扫描，请将条形码对准摄像头…');
+        scanTimer = setInterval(scanVideoFrame, 350);
+      }).catch(function (err) {
+        stopCamera();
+        var msg;
+        switch (err && err.name) {
+          case 'NotAllowedError':
+          case 'PermissionDeniedError':
+            msg = '摄像头权限被拒绝，请在浏览器地址栏允许访问后重试';
+            break;
+          case 'NotFoundError':
+          case 'OverconstrainedError':
+            msg = '未找到可用的摄像头设备';
+            break;
+          case 'NotReadableError':
+            msg = '摄像头被其他程序占用，请关闭后重试';
+            break;
+          default:
+            msg = '无法启动摄像头：' + ((err && err.message) || '未知错误');
+        }
+        setVideoStatus('');
+        showToast(msg);
+      });
+    }
+
+    var decoding = false;
+
+    function scanVideoFrame() {
+      var video = $('#bct-video');
+      if (!cameraStream || video.readyState < 2 || decoding) return;
+      var vw = video.videoWidth, vh = video.videoHeight;
+      if (!vw || !vh) return;
+      var scale = Math.min(1, 1280 / Math.max(vw, vh));
+      scanCanvas.width = Math.round(vw * scale);
+      scanCanvas.height = Math.round(vh * scale);
+      var ctx = scanCanvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(video, 0, 0, scanCanvas.width, scanCanvas.height);
+      decoding = true;
+      decodeCanvas(scanCanvas, false).then(function (res) {
+        decoding = false;
+        if (res && cameraStream) {
+          stopCamera();
+          showResult(res);
+          showToast('识别成功');
+          try { navigator.vibrate && navigator.vibrate(150); } catch (e) {}
+        }
+      });
+    }
+
+    $('#bct-camera-start').addEventListener('click', startCamera);
+    $('#bct-camera-stop').addEventListener('click', function () {
+      stopCamera();
+      showToast('已停止摄像头');
+    });
+    $('#bct-camera-switch').addEventListener('click', function () {
+      cameraFacing = cameraFacing === 'environment' ? 'user' : 'environment';
+      if (cameraStream) startCamera();
+    });
+    window.addEventListener('beforeunload', stopCamera);
+
+    /* ================================================================
+     * 初始化：默认填入示例内容并生成
+     * ================================================================ */
+    (function init() {
+      updateFormatUI();
+      var input = $('#bct-value');
+      input.value = FORMATS[gen.format].sample;
+      updateCount();
+      render();
+    })();
+  </script>
+</body>
+</html>

@@ -52,6 +52,20 @@
       font-size: 14px;
     }
 
+    .qrt-sibling {
+      margin-top: 10px;
+      font-size: 13px;
+    }
+
+    .qrt-sibling a {
+      color: var(--qrt-accent);
+      text-decoration: none;
+    }
+
+    .qrt-sibling a:hover {
+      text-decoration: underline;
+    }
+
     /* ---------- 模式切换 ---------- */
     .qrt-mode-tabs {
       display: flex;
@@ -750,6 +764,7 @@
     <header class="qrt-header">
       <h1>二维码工具</h1>
       <p>在线二维码生成器与扫描器：支持链接、WiFi、名片等内容，可自定义颜色、Logo，导出 PNG / JPEG / SVG / WebP。全部计算在浏览器本地完成，不上传任何数据。</p>
+      <div class="qrt-sibling"><a href="./barcode.html">条形码工具（生成 / 扫描）→</a></div>
     </header>
 
     <nav class="qrt-mode-tabs" id="qrt-mode-tabs">
