@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="在线生成测试数据：粘贴 MySQL / Oracle / PostgreSQL 的建表语句（DDL）自动识别列，按列配置生成规则，一键导出 INSERT 语句、CSV、JSON、XML 等格式，全部在浏览器本地运行。">
+  <title>数据生成器 · DDL 识别与 SQL 测试数据</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <h1>数据生成器</h1>
+      <p class="tagline">粘贴 DDL 自动识别列 · 支持 MySQL / Oracle / PostgreSQL · 全部在浏览器本地运行</p>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="btnReset" type="button">恢复默认</button>
+    </div>
+  </header>
+
+  <!-- ① DDL -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2><span class="step">1</span>粘贴建表语句（DDL）</h2>
+      <div class="panel-tools">
+        <button class="btn small" type="button" data-sample="mysql">MySQL 示例</button>
+        <button class="btn small" type="button" data-sample="oracle">Oracle 示例</button>
+        <button class="btn small" type="button" data-sample="postgresql">PostgreSQL 示例</button>
+        <button class="btn small ghost" id="btnClearDdl" type="button">清空</button>
+      </div>
+    </div>
+    <textarea id="ddlInput" class="code" spellcheck="false" autocomplete="off"
+              aria-label="建表语句"
+              placeholder="把 CREATE TABLE 语句整段粘贴到这里，支持 MySQL / Oracle / PostgreSQL，可以带注释、索引、COMMENT ON 语句。&#10;&#10;也可以不粘贴，直接在下一步手工添加列。"></textarea>
+    <div class="row-actions">
+      <button class="btn primary" id="btnParse" type="button">识别 DDL</button>
+      <label class="field inline">
+        <span>表</span>
+        <select id="tableSelect" aria-label="选择要使用的表"></select>
+      </label>
+      <span class="hint" id="parseHint" role="status" aria-live="polite"></span>
+    </div>
+  </section>
+
+  <!-- ② 列 -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2><span class="step">2</span>列与生成规则</h2>
+      <div class="panel-tools">
+        <button class="btn small" id="btnAddCol" type="button">添加列</button>
+        <button class="btn small" id="btnAutoRules" type="button">全部自动推断</button>
+        <button class="btn small ghost" id="btnClearCols" type="button">清空列</button>
+      </div>
+    </div>
+    <div class="table-scroll">
+      <table class="cols">
+        <thead>
+        <tr>
+          <th class="c-idx">#</th>
+          <th class="c-name">列名</th>
+          <th class="c-type">类型</th>
+          <th class="c-rule">规则</th>
+          <th class="c-params">参数</th>
+          <th class="c-null" title="该列为空（NULL）的比例">空值率 %</th>
+          <th class="c-uniq" title="保证该列取值不重复">唯一</th>
+          <th class="c-ops">操作</th>
+        </tr>
+        </thead>
+        <tbody id="colBody"></tbody>
+      </table>
+    </div>
+    <p class="empty" id="colEmpty" hidden>还没有列。粘贴 DDL 后点「识别 DDL」，或者点「添加列」手工创建。</p>
+  </section>
+
+  <!-- ③ 输出设置 -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2><span class="step">3</span>输出设置</h2>
+      <div class="panel-tools">
+        <label class="check"><input type="checkbox" id="optAuto" checked> 改动后自动重新生成</label>
+      </div>
+    </div>
+    <div class="settings">
+      <label class="field">
+        <span>条数</span>
+        <input id="optCount" type="number" min="1" max="100000" step="1" value="100">
+      </label>
+      <label class="field">
+        <span>输出格式</span>
+        <select id="optFormat"></select>
+      </label>
+      <label class="field">
+        <span>数据库</span>
+        <select id="optDialect"></select>
+      </label>
+      <label class="field">
+        <span>表名</span>
+        <input id="optTable" type="text" spellcheck="false" autocomplete="off" placeholder="t_demo">
+      </label>
+      <label class="field" data-when="sql">
+        <span>每条 INSERT 行数</span>
+        <input id="optBatch" type="number" min="1" max="1000" step="1" value="100">
+      </label>
+      <label class="field" data-when="csv txt">
+        <span>分隔符</span>
+        <select id="optDelimiter">
+          <option value=",">逗号 ,</option>
+          <option value="&#9;">制表符 Tab</option>
+          <option value="|">竖线 |</option>
+          <option value=";">分号 ;</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>随机种子</span>
+        <input id="optSeed" type="text" inputmode="numeric" spellcheck="false" placeholder="留空 = 每次不同">
+      </label>
+    </div>
+    <div class="checks">
+      <label class="check" data-when="sql"><input type="checkbox" id="optTransaction" checked> 事务包裹</label>
+      <label class="check" data-when="sql"><input type="checkbox" id="optCreateTable"> 附带建表语句</label>
+      <label class="check" data-when="sql"><input type="checkbox" id="optTruncate"> 先清空表</label>
+      <label class="check" data-when="sql"><input type="checkbox" id="optQuote" checked> 标识符加引号</label>
+      <label class="check" data-when="sql" data-dialect="oracle"><input type="checkbox" id="optOracleBatch" checked> Oracle 用 INSERT ALL 批量</label>
+      <label class="check" data-when="csv txt"><input type="checkbox" id="optHeader" checked> 输出表头</label>
+    </div>
+    <div class="row-actions">
+      <button class="btn primary" id="btnGenerate" type="button">生成数据</button>
+      <span class="hint" id="genHint" role="status" aria-live="polite"></span>
+    </div>
+  </section>
+
+  <!-- ④ 结果 -->
+  <section class="panel">
+    <div class="panel-head">
+      <h2><span class="step">4</span>生成结果</h2>
+      <div class="panel-tools">
+        <span class="meta" id="resultMeta"></span>
+        <button class="btn small" id="btnCopy" type="button">复制</button>
+        <button class="btn small" id="btnDownload" type="button">下载</button>
+      </div>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab active" type="button" data-view="text" role="tab" aria-selected="true">结果文本</button>
+      <button class="tab" type="button" data-view="preview" role="tab" aria-selected="false">数据预览</button>
+    </div>
+    <textarea id="resultText" class="code result" readonly spellcheck="false" aria-label="生成结果"></textarea>
+    <div class="table-scroll preview" id="previewWrap" hidden>
+      <table class="preview-table" id="previewTable"></table>
+    </div>
+    <p class="hint" id="previewHint" hidden></p>
+  </section>
+
+  <footer class="foot">
+    <p>解析与生成全部在本地浏览器完成，DDL 与生成的数据不会上传到任何服务器。</p>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="padding:16px">这个工具需要启用 JavaScript。</p></noscript>
+
+<script src="./ddl-parser.js"></script>
+<script src="./generator.js"></script>
+<script src="./formatters.js"></script>
+<script src="./samples.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>

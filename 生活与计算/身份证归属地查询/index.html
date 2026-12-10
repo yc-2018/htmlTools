@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="身份证号归属地查询：输入 18 位或 15 位号码，解析行政区编号、户籍所在地、出生年月日、性别、校验位与年龄，全部在浏览器本地完成。">
+<title>身份证号归属地查询</title>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<style>
+  :root {
+    --bg: #e3e5e8;
+    --ink: #2b2f36;
+    --ink-soft: #6a7078;
+    --line: #cdd0d4;
+    --accent: #2f6fd6;
+    --err: #d64545;
+    --ok: #2f9e63;
+    --out: 8px 8px 16px #c3c5c8, -8px -8px 16px #ffffff;
+    --out-sm: 5px 5px 10px #c3c5c8, -5px -5px 10px #ffffff;
+    --in: inset 5px 5px 10px #c5c7ca, inset -5px -5px 10px #ffffff;
+    --radius: 22px;
+    --sans: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    --mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+
+  body {
+    margin: 0;
+    padding: 36px 16px 48px;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 760px;
+    min-width: 0;
+    padding: 28px 26px 22px;
+    background: var(--bg);
+    border-radius: var(--radius);
+    box-shadow: var(--out);
+  }
+
+  /* 顶栏 */
+  .head { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; }
+  .logo { flex: none; width: 48px; height: 48px; color: var(--accent); }
+  .head h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: .5px; }
+  .tagline { margin: 2px 0 0; font-size: 13px; color: var(--ink-soft); }
+
+  /* 输入 */
+  .row { display: flex; align-items: center; gap: 16px; }
+  .label { flex: none; font-weight: 700; }
+  .input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 15px 18px;
+    border: 0;
+    border-radius: 16px;
+    background: var(--bg);
+    box-shadow: var(--in);
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 18px;
+    letter-spacing: 1px;
+    outline: none;
+    transition: box-shadow .15s;
+  }
+  .input::placeholder { color: #a3a8af; letter-spacing: 0; }
+  .input:focus { box-shadow: var(--in), 0 0 0 3px rgba(47, 111, 214, .18); }
+
+  .actions { display: flex; gap: 10px; margin-top: 16px; }
+  .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 12px 8px;
+    border: 0;
+    border-radius: 14px;
+    background: linear-gradient(145deg, #f1f3f5, #d7d9dc);
+    box-shadow: var(--out-sm);
+    color: var(--accent);
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    transition: box-shadow .1s, background .1s;
+  }
+  .btn:active {
+    background: linear-gradient(145deg, #d7d9dc, #f1f3f5);
+    box-shadow: var(--in);
+  }
+  .btn.danger { color: var(--err); }
+  .btn.ok { color: var(--ok); }
+  .btn.done { color: var(--ok); }
+
+  .msg {
+    margin: 16px 0 0;
+    padding: 12px 16px;
+    border-radius: 14px;
+    box-shadow: var(--in);
+    color: var(--err);
+    font-weight: 600;
+  }
+  .msg small { display: block; margin-top: 2px; font-weight: 400; font-size: 13px; color: var(--ink-soft); }
+
+  /* 结果表 */
+  .result {
+    margin-top: 22px;
+    padding: 6px 20px;
+    border-radius: 18px;
+    box-shadow: var(--in);
+    overflow-x: auto;
+  }
+  .result table { width: 100%; border-collapse: collapse; }
+  .result th {
+    width: 8em;
+    padding: 12px 16px 12px 0;
+    text-align: right;
+    vertical-align: top;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .result tr { border-bottom: 1px solid var(--line); }
+  .result tr:last-child { border-bottom: 0; }
+  .result td { padding: 12px 0; word-break: break-all; }
+  .warn { color: var(--err); }
+
+  /* 规则说明 */
+  .notes { margin-top: 26px; padding: 0 4px; }
+  .notes h2 { margin: 18px 0 6px; font-size: 16px; color: var(--ok); }
+  .notes p { margin: 0 0 6px; }
+
+  .foot {
+    margin-top: 22px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    font-size: 12.5px;
+    color: var(--ink-soft);
+  }
+
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  @media (max-width: 560px) {
+    body { padding: 18px 10px 32px; }
+    .card { padding: 22px 16px 18px; border-radius: 18px; }
+    .row { flex-direction: column; align-items: stretch; gap: 8px; }
+    .btn { padding: 11px 4px; font-size: 13px; }
+    .result { padding: 4px 14px; }
+    .result th { width: 6.6em; padding-right: 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main class="card">
+  <header class="head">
+    <svg class="logo" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="4" y="9" width="40" height="30" rx="6"/>
+      <circle cx="17" cy="21" r="4.5"/>
+      <path d="M10.5 32c1.6-3.4 4-5 6.5-5s4.9 1.6 6.5 5"/>
+      <path d="M29 18h9M29 24h9M29 30h5"/>
+    </svg>
+    <div>
+      <h1>身份证号归属地查询</h1>
+      <p class="tagline">18 位 / 15 位号码本地解析，号码不上传</p>
+    </div>
+  </header>
+
+  <section>
+    <div class="row">
+      <label class="label" for="idInput">身份证号码：</label>
+      <input id="idInput" class="input" type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="身份证号">
+    </div>
+    <div class="actions">
+      <button type="button" class="btn" id="btnQuery">查询身份证信息</button>
+      <button type="button" class="btn danger" id="btnClear">清空输入框</button>
+      <button type="button" class="btn ok" id="btnCopy">复制结果</button>
+    </div>
+    <p id="msg" class="msg" role="alert" hidden></p>
+  </section>
+
+  <section id="result" class="result" hidden>
+    <table>
+      <tbody>
+        <tr><th scope="row">行政区编号：</th><td id="rArea"></td></tr>
+        <tr><th scope="row">户籍所在地：</th><td id="rAddr"></td></tr>
+        <tr><th scope="row">出生年月日：</th><td id="rBirth"></td></tr>
+        <tr><th scope="row">性别：</th><td id="rSex"></td></tr>
+        <tr><th scope="row">身份证长度：</th><td id="rLen"></td></tr>
+        <tr><th scope="row">校验位：</th><td id="rCheck"></td></tr>
+        <tr><th scope="row">年龄：</th><td id="rAge"></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="notes">
+    <h2>身份证规则：</h2>
+    <p>1.身份证号码的前 6 位为“行政区划代码”，标识出生后报户口时所在的地区，比如江苏省南京市玄武区即为“320102”，其中“32”代表江苏省，“01”代表南京市，“02”则是玄武区；</p>
+    <p>2.接着的 8 位则是人们最熟悉的出生年月日；倒数二、三、四位则是“分配顺序代码”；</p>
+    <p>3.第十七位，即倒数第二位是“性别代码”，男单女双。“分配顺序代码”前两位数字是报户口时派出所的代码；</p>
+    <p>4.第 18 位是校验码，有可能是字母 X，范围为 0~10。如果是 0~9，那可以直接用数字，但如果计算出来是 10，就是 X 了。</p>
+    <h2>15 位身份证规则：</h2>
+    <p>第一代身份证都是 15 位的，从左至右前六位是反映地址的，如同一个县区镇的人员，前六位是一致的。</p>
+    <p>从第七位数至第十二位数是反映个人出生日期的：7、8 两位数是年（如 1979 年出生的，出生年只取后两位即 79），9、10 两位是月，11、12 两位数是日。</p>
+    <p>最后三位是顺序码，即在同一地同年同日生人作区分的，其中最后一位是偶数的分配给女性（即最后一位是偶数号的一定是女性，奇数的一定是男性）。</p>
+  </section>
+
+  <footer class="foot">行政区划数据为现行 GB/T 2260 代码，未收录的旧代码会提示未知。</footer>
+</main>
+
+<script src="./area-data.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var input = $('idInput');
+  var msg = $('msg');
+  var result = $('result');
+  var cells = {
+    area: $('rArea'), addr: $('rAddr'), birth: $('rBirth'), sex: $('rSex'),
+    len: $('rLen'), check: $('rCheck'), age: $('rAge')
+  };
+  var lastText = '';
+
+  // 区划表：area-data.js 里的紧凑串（6 位代码 + 名称）→ 查表对象
+  var AREA = (function () {
+    var raw = typeof IDCARD_AREA_DATA === 'string' ? IDCARD_AREA_DATA : '';
+    var map = Object.create(null);
+    raw.split(',').forEach(function (item) {
+      if (item.length > 6) map[item.slice(0, 6)] = item.slice(6);
+    });
+    return map;
+  })();
+
+  var WEIGHT = [7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2];
+  var CHECKS = ['1', '0', 'X', '9', '8', '7', '6', '5', '4', '3', '2'];
+
+  function normalize(value) {
+    return String(value || '').replace(/[\s-]/g, '').toUpperCase();
+  }
+
+  function calcCheck(code) {
+    var sum = 0;
+    for (var i = 0; i < 17; i++) sum += (code.charCodeAt(i) - 48) * WEIGHT[i];
+    return CHECKS[sum % 11];
+  }
+
+  function isDate(y, m, d) {
+    if (m < 1 || m > 12 || d < 1) return false;
+    var dt = new Date(y, m - 1, d);
+    return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+  }
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  function calcAge(y, m, d) {
+    var now = new Date();
+    var age = now.getFullYear() - y;
+    if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) age--;
+    return age < 0 ? 0 : age;
+  }
+
+  // 返回解析结果，失败时带 error 说明
+  function parse(code) {
+    var is18 = code.length === 18;
+    if (!/^\d{15}$/.test(code) && !(is18 && /^\d{17}[\dX]$/.test(code))) {
+      return { error: '应为 18 位数字（末位可为 X）或 15 位数字' };
+    }
+
+    var y = is18 ? +code.slice(6, 10) : 1900 + +code.slice(6, 8);
+    var m = is18 ? +code.slice(10, 12) : +code.slice(8, 10);
+    var d = is18 ? +code.slice(12, 14) : +code.slice(10, 12);
+    if (!isDate(y, m, d)) return { error: '号码里的出生日期不存在' };
+
+    var areaCode = code.slice(0, 6);
+    var seq = is18 ? +code.charAt(16) : +code.charAt(14);
+    var info = {
+      code: code,
+      area: areaCode,
+      addr: AREA[areaCode] || '未收录的行政区划代码（可能是已撤销的旧代码）',
+      birth: y + '-' + pad2(m) + '-' + pad2(d),
+      sex: seq % 2 ? '男' : '女',
+      len: code.length,
+      age: calcAge(y, m, d) + ' 周岁',
+      check: is18 ? code.charAt(17) : '无（15 位号码不含校验位）',
+      checkOk: true,
+      checkExpect: ''
+    };
+
+    if (is18) {
+      info.checkExpect = calcCheck(code);
+      info.checkOk = info.checkExpect === info.check;
+    }
+    return info;
+  }
+
+  function warnText(info) {
+    return info.len === 18 && !info.checkOk
+      ? ' (校验位不正确:根据前几位计算应为' + info.checkExpect + ')'
+      : '';
+  }
+
+  function buildText(info) {
+    return [
+      '身份证号码：' + info.code,
+      '行政区编号：' + info.area,
+      '户籍所在地：' + info.addr,
+      '出生年月日：' + info.birth,
+      '性别：' + info.sex,
+      '身份证长度：' + info.len,
+      '校验位：' + info.check + warnText(info),
+      '年龄：' + info.age
+    ].join('\n');
+  }
+
+  function hideMsg() { msg.hidden = true; }
+
+  function showError(text, detail) {
+    msg.textContent = '';
+    var title = document.createElement('span');
+    title.textContent = text;
+    msg.appendChild(title);
+    if (detail) {
+      var small = document.createElement('small');
+      small.textContent = detail;
+      msg.appendChild(small);
+    }
+    msg.hidden = false;
+    result.hidden = true;
+    lastText = '';
+  }
+
+  function render(info) {
+    cells.area.textContent = info.area;
+    cells.addr.textContent = info.addr;
+    cells.birth.textContent = info.birth;
+    cells.sex.textContent = info.sex;
+    cells.len.textContent = info.len;
+    cells.age.textContent = info.age;
+    cells.check.textContent = info.check;
+    if (warnText(info)) {
+      var warn = document.createElement('span');
+      warn.className = 'warn';
+      warn.textContent = warnText(info);
+      cells.check.appendChild(warn);
+    }
+    result.hidden = false;
+    lastText = buildText(info);
+  }
+
+  // 同步到地址栏，方便把某个号码的结果直接发给别人
+  function syncUrl(code) {
+    try {
+      var url = new URL(location.href);
+      if (code) url.searchParams.set('id', code);
+      else url.searchParams.delete('id');
+      history.replaceState(null, '', url.href);
+    } catch (e) { /* file:// 下不支持就算了 */ }
+  }
+
+  function query() {
+    var code = normalize(input.value);
+    if (!code) {
+      showError('请输入身份证号码', '支持 18 位（末位可为 X）与 15 位号码');
+      syncUrl('');
+      return;
+    }
+    var info = parse(code);
+    if (info.error) {
+      showError('号码不合法！！！', info.error);
+      syncUrl('');
+      return;
+    }
+    hideMsg();
+    render(info);
+    syncUrl(code);
+  }
+
+  function fallbackCopy(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) { /* 忽略 */ }
+    document.body.removeChild(ta);
+    done();
+  }
+
+  function copyText(text, done) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+
+  $('btnQuery').addEventListener('click', query);
+
+  $('btnClear').addEventListener('click', function () {
+    input.value = '';
+    hideMsg();
+    result.hidden = true;
+    lastText = '';
+    syncUrl('');
+    input.focus();
+  });
+
+  $('btnCopy').addEventListener('click', function () {
+    var btn = this;
+    if (!lastText) {
+      showError('暂无可复制的结果', '先查询一个号码');
+      return;
+    }
+    copyText(lastText, function () {
+      var old = btn.textContent;
+      btn.textContent = '已复制';
+      btn.classList.add('done');
+      clearTimeout(btn._timer);
+      btn._timer = setTimeout(function () {
+        btn.textContent = old;
+        btn.classList.remove('done');
+      }, 1600);
+    });
+  });
+
+  input.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter') query();
+  });
+
+  var initId = new URLSearchParams(location.search).get('id');
+  if (initId) {
+    input.value = initId;
+    query();
+  }
+})();
+</script>
+</body>
+</html>
