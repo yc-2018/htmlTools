@@ -121,9 +121,11 @@
   <section class="editor-view" id="editorView" aria-label="图片压缩编辑器" hidden>
     <div class="editor-canvas" id="stage">
       <div class="compare-frame" id="compareFrame" style="--split: 50%">
-        <div class="image-center">
-          <div class="image-transform" id="afterTransform">
-            <canvas class="compare-canvas" id="afterCanvas" aria-label="压缩后的图片预览"></canvas>
+        <div class="compare-layer compare-layer--after" id="afterLayer">
+          <div class="image-center">
+            <div class="image-transform" id="afterTransform">
+              <canvas class="compare-canvas" id="afterCanvas" aria-label="压缩后的图片预览"></canvas>
+            </div>
           </div>
         </div>
         <div class="compare-layer" id="beforeLayer">

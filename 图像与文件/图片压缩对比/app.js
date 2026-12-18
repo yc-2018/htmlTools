@@ -82,7 +82,7 @@
     },
     view: {
       zoom: 100,
-      fitZoom: 100,
+      fitScale: 1,
       fitMode: true,
       panX: 0,
       panY: 0,
@@ -268,11 +268,7 @@
     els.zoomOutButton.addEventListener("click", () => setZoom(state.view.zoom / 1.25, 0, 0));
     els.zoomInButton.addEventListener("click", () => setZoom(state.view.zoom * 1.25, 0, 0));
     els.zoomValue.addEventListener("click", () => {
-      if (state.view.fitMode || Math.abs(state.view.zoom - state.view.fitZoom) < 0.5) {
-        setZoom(100, 0, 0);
-      } else {
-        fitView(true);
-      }
+      fitView(true);
     });
     els.rotateButton.addEventListener("click", rotateImage);
     els.smoothingButton.addEventListener("click", toggleSmoothing);
@@ -295,11 +291,7 @@
       if (event.target.closest(".compare-divider")) {
         return;
       }
-      if (Math.abs(state.view.zoom - 100) < 0.5) {
-        fitView(true);
-      } else {
-        setZoom(100, 0, 0);
-      }
+      fitView(true);
     });
 
     els.settingsToggle.addEventListener("click", () => {
@@ -1226,11 +1218,11 @@
       return;
     }
     const dims = getOrientedSourceDims();
-    // 与 Squoosh 一致：图片铺满整个画布（cover），不留黑边，允许放大超过 100%
+    // 与 Squoosh 一致：图片铺满整个画布（cover），100% 即"适合窗口"
     const scale = Math.max(width / dims.width, height / dims.height);
-    state.view.fitZoom = clamp(scale * 100, 1, 1000);
+    state.view.fitScale = clamp(scale, 0.01, 100);
     if (force || state.view.fitMode) {
-      state.view.zoom = state.view.fitZoom;
+      state.view.zoom = 100;
       state.view.panX = 0;
       state.view.panY = 0;
       state.view.fitMode = true;
@@ -1240,12 +1232,12 @@
 
   function updateViewCSS() {
     const frame = els.compareFrame;
-    frame.style.setProperty("--zoom", String(state.view.zoom / 100));
+    frame.style.setProperty("--zoom", String(state.view.fitScale * (state.view.zoom / 100)));
     frame.style.setProperty("--pan-x", `${state.view.panX}px`);
     frame.style.setProperty("--pan-y", `${state.view.panY}px`);
     refreshSplitGeometry();
     els.zoomValue.textContent = `${Math.round(state.view.zoom)}%`;
-    els.zoomValue.title = state.view.fitMode || Math.abs(state.view.zoom - state.view.fitZoom) < 0.5
+    els.zoomValue.title = state.view.fitMode
       ? "当前适合窗口，点击恢复 100%"
       : "点击恢复适合窗口";
     frame.classList.toggle("is-pixelated", !state.view.smoothing);
@@ -1429,8 +1421,8 @@
     els.backgroundButton.classList.toggle("is-on", state.view.background);
     els.backgroundButton.setAttribute("aria-pressed", String(state.view.background));
     els.backgroundButton.title = state.view.background
-      ? "背景已开启，点击隐藏"
-      : "背景已隐藏，点击显示";
+      ? "深色棋盘背景，点击切换为浅色"
+      : "浅色棋盘背景，点击切换为深色";
   }
 
   function cancelScheduledEncode() {

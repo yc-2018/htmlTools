@@ -642,6 +642,21 @@ body.is-editing {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+
+  /* 与 Squoosh 一致：棋盘格铺满整个画布区域，用来标示图片的透明区域 */
+  background-color: #f3f3f3;
+  background-image:
+    linear-gradient(45deg, #ffffff 25%, transparent 25%, transparent 75%, #ffffff 75%),
+    linear-gradient(45deg, #ffffff 25%, transparent 25%, transparent 75%, #ffffff 75%);
+  background-position: 0 0, 6px 6px;
+  background-size: 12px 12px;
+}
+
+.compare-frame.has-checker {
+  background-color: #333333;
+  background-image:
+    linear-gradient(45deg, #303030 25%, transparent 25%, transparent 75%, #303030 75%),
+    linear-gradient(45deg, #303030 25%, transparent 25%, transparent 75%, #303030 75%);
 }
 
 .compare-frame.is-panning {
@@ -664,16 +679,7 @@ body.is-editing {
   transform-origin: center center;
   will-change: transform;
   line-height: 0;
-  background-color: #161616;
-}
-
-.compare-frame.has-checker .image-transform {
-  background-color: #dedede;
-  background-image:
-    linear-gradient(45deg, #c9c9c9 25%, transparent 25%, transparent 75%, #c9c9c9 75%),
-    linear-gradient(45deg, #c9c9c9 25%, transparent 25%, transparent 75%, #c9c9c9 75%);
-  background-position: 0 0, 8px 8px;
-  background-size: 16px 16px;
+  background: transparent;
 }
 
 .compare-canvas {
@@ -695,6 +701,11 @@ body.is-editing {
   overflow: hidden;
   clip-path: inset(0 calc(100% - var(--split-px)) 0 0);
   pointer-events: none;
+}
+
+/* 与 Squoosh 一致：分割线左侧只显示原图，右侧只显示压缩结果 */
+.compare-layer--after {
+  clip-path: inset(0 0 0 var(--split-px));
 }
 
 .compare-divider {
@@ -833,25 +844,35 @@ body.is-editing {
 .editor-dock {
   position: absolute;
   bottom: calc(16px + env(safe-area-inset-bottom));
-  width: min(306px, calc(50vw - 158px));
-  min-width: 240px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: auto;
+  min-width: 0;
+  max-width: min(340px, calc(50vw - 150px));
+  padding: 6px 8px 6px 12px;
   overflow: hidden;
   color: #f2f2f2;
   background: rgba(18, 18, 18, 0.94);
   border: 1px solid rgba(255, 255, 255, 0.13);
-  border-radius: 12px;
+  border-radius: 999px;
   box-shadow: 0 12px 34px rgba(0, 0, 0, 0.34);
   backdrop-filter: blur(12px);
 }
 
 .original-dock {
   left: calc(16px + env(safe-area-inset-left));
-  border-bottom-left-radius: 8px;
+  border-radius: 12px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  max-width: min(320px, calc(50vw - 150px));
 }
 
 .output-dock {
   right: calc(16px + env(safe-area-inset-right));
-  border-bottom-right-radius: 8px;
+  max-width: min(400px, calc(50vw - 150px));
 }
 
 .dock-title-row {
@@ -863,6 +884,22 @@ body.is-editing {
   padding: 5px 10px;
   background: #0d0d0d;
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.output-dock .dock-title-row {
+  order: 3;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.output-dock .dock-title-row .dock-title {
+  color: #cfcfcf;
+}
+
+.output-dock .dock-filename {
+  display: none;
 }
 
 .dock-title {
@@ -934,11 +971,29 @@ body.is-editing {
   padding: 5px 58px 9px 11px;
 }
 
+.original-dock .dock-data {
+  order: 3;
+}
+
+.output-dock .dock-data {
+  order: 3;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+}
+
 .dock-main {
   display: flex;
   flex-direction: column;
   gap: 1px;
   min-width: 0;
+}
+
+.output-dock .dock-main {
+  order: 2;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
 }
 
 .dock-main strong {
@@ -961,6 +1016,10 @@ body.is-editing {
   white-space: nowrap;
 }
 
+.output-dock .dock-main span {
+  display: none;
+}
+
 .dock-side {
   display: flex;
   flex: 1;
@@ -973,6 +1032,29 @@ body.is-editing {
   font-size: 8px;
   line-height: 1.35;
   text-align: right;
+}
+
+.output-dock .dock-side {
+  order: 1;
+  flex: none;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 7px;
+  margin-left: 0;
+  text-align: left;
+}
+
+.output-dock .dock-side #statOutputFormat {
+  order: 3;
+  display: none;
+}
+
+.output-dock .dock-percent {
+  order: 1;
+}
+
+.output-dock .dock-direction {
+  order: 2;
 }
 
 .dock-side #statOutputFormat,
@@ -1030,6 +1112,32 @@ body.is-editing {
   border-radius: 50%;
   box-shadow: 0 5px 15px rgba(5, 140, 205, 0.28);
   transition: background-color 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
+}
+
+.output-dock .dock-download {
+  position: static;
+  order: 4;
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+
+.original-dock .dock-download {
+  position: absolute;
+  right: auto;
+  left: 9px;
+  bottom: 9px;
+  width: 32px;
+  height: 32px;
+}
+
+.original-dock .dock-data {
+  padding-left: 50px;
+}
+
+.original-dock .dock-download svg {
+  width: 17px;
+  height: 17px;
 }
 
 .dock-download svg {
@@ -1144,19 +1252,23 @@ body.is-editing {
   width: 34px;
   height: 32px;
   place-items: center;
-  color: #dedede;
+  color: #b4b4b4;
   background: transparent;
   border: 0;
   border-radius: 7px;
   font-size: 18px;
   font-weight: 400;
   line-height: 1;
-  transition: background-color 0.14s ease, color 0.14s ease;
+  transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
 }
 
 .zoom-button:hover {
   color: #fff;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.zoom-button:active {
+  background: rgba(255, 255, 255, 0.2);
 }
 
 .zoom-button svg {
@@ -1164,13 +1276,28 @@ body.is-editing {
   height: 19px;
 }
 
+/* 已开启的开关按钮：用蓝色高亮 + 底部圆点，和单纯的悬停区分开 */
 .zoom-button.is-on {
   color: #ffffff;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(55, 182, 244, 0.26);
+  box-shadow: inset 0 0 0 1px rgba(55, 182, 244, 0.6);
+}
+
+.zoom-button.is-on:hover {
+  background: rgba(55, 182, 244, 0.42);
+}
+
+.zoom-button.is-on:active {
+  background: rgba(55, 182, 244, 0.55);
 }
 
 .zoom-button {
   position: relative;
+}
+
+.zoom-button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
 }
 
 .zoom-value {
@@ -1857,8 +1984,7 @@ body.is-editing {
   }
 
   .editor-dock {
-    width: min(284px, calc(50vw - 142px));
-    min-width: 212px;
+    max-width: min(310px, calc(50vw - 142px));
   }
 
   .dock-title-row {
