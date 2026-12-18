@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Squoosh 风格的本地图片压缩编辑器：支持 MozJPEG、WebP、AVIF、JPEG XL、OxiPNG、QOI、WebP v2 等格式，滚轮缩放、拖动平移，并用分隔杆对比压缩前后的画质。">
+  <meta name="theme-color" content="#ff2d88">
+  <title>图片压缩对比 - 本地图片压缩与滑动对比</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./sample-image.js" defer></script>
+  <script src="./codec-defs.js" defer></script>
+  <script src="./image-processing.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body class="is-landing">
+  <a class="skip-link" href="#dropZone">跳到选择图片</a>
+
+  <section class="landing-view" id="landingView" aria-labelledby="landingTitle">
+    <header class="landing-topbar">
+      <a class="landing-brand" href="../../index.html" aria-label="仰晨工具集首页">
+        <span class="landing-brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="4" width="18" height="16" rx="4" stroke="currentColor" stroke-width="1.8"/>
+            <path d="m4.5 17 5-4.5 3.3 2.8 2.7-2.2 4 3.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="15.5" cy="9" r="1.4" fill="currentColor"/>
+            <path d="M12 5v14" stroke="currentColor" stroke-width="2"/>
+          </svg>
+        </span>
+        <span class="landing-brand-copy">
+          <strong>图片压缩</strong>
+          <small>仰晨工具集</small>
+        </span>
+      </a>
+      <div class="landing-top-actions">
+        <a class="landing-back" href="../../index.html">← 全部工具</a>
+      </div>
+    </header>
+
+    <main class="landing-main">
+      <h1 class="visually-hidden" id="landingTitle">图片压缩对比：本地压缩 JPG、PNG、WebP，左右滑动对比画质</h1>
+
+      <span class="splat splat--1" aria-hidden="true"></span>
+      <span class="splat splat--2" aria-hidden="true"></span>
+      <span class="splat splat--3" aria-hidden="true"></span>
+      <span class="splat splat--4" aria-hidden="true"></span>
+      <span class="splat splat--5" aria-hidden="true"></span>
+      <span class="splat splat--6" aria-hidden="true"></span>
+
+      <div class="blob-wrap">
+        <button type="button" class="drop-blob" id="dropZone" aria-label="拖入、点击或粘贴一张图片">
+          <span class="blob-inner">
+            <svg class="blob-icon" viewBox="0 0 84 84" fill="none" aria-hidden="true">
+              <rect x="15" y="20" width="53" height="46" rx="10" fill="rgba(255,255,255,.15)" stroke="currentColor" stroke-width="4"/>
+              <circle cx="52" cy="35" r="5" fill="currentColor"/>
+              <path d="m21 57 12-13 10 9 8-8 12 12" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="66" cy="17" r="12" fill="currentColor"/>
+              <path d="M66 11v12M60 17h12" stroke="#e9217a" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+            <span class="blob-title">拖入或粘贴图片</span>
+            <span class="blob-action">点击选择文件</span>
+            <span class="blob-formats">JPG · PNG · WebP · AVIF</span>
+          </span>
+        </button>
+      </div>
+
+      <p class="blob-caption">
+        <span class="caption-desktop">拖到页面任意位置，或点击上方按钮；也可以直接按 <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>V</kbd> 粘贴截图</span>
+        <span class="caption-mobile">拖到页面任意位置，点击上方按钮，或直接粘贴截图</span>
+      </p>
+      <p class="drop-error" id="emptyError" role="alert" hidden></p>
+    </main>
+
+    <footer class="landing-wave">
+      <svg class="wave-art" viewBox="0 0 1440 150" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 91C220 34 404 125 661 88 897 54 1045 18 1188 45 1285 64 1368 67 1440 42V150H0Z" fill="#52c5fa"/>
+        <path d="M0 118C225 72 430 125 659 101 873 78 1087 43 1240 61 1332 72 1393 82 1440 74V150H0Z" fill="#079df4"/>
+      </svg>
+      <div class="wave-body">
+        <div class="wave-inner">
+          <p class="wave-heading"><span>没有图片？</span> <strong>先拿这张试试看</strong></p>
+          <button type="button" class="sample-button" id="sampleButton">
+            <svg class="sample-thumb" viewBox="0 0 80 56" aria-hidden="true">
+              <defs>
+                <linearGradient id="sampleSky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#213b57"/>
+                  <stop offset=".42" stop-color="#786079"/>
+                  <stop offset=".7" stop-color="#e89166"/>
+                  <stop offset=".86" stop-color="#f4c77a"/>
+                </linearGradient>
+              </defs>
+              <rect width="80" height="56" fill="url(#sampleSky)"/>
+              <circle cx="57" cy="20" r="8" fill="#ffe4a4"/>
+              <path d="M0 41 13 28 24 36 37 20 50 34 62 26 80 40V56H0Z" fill="#35566a"/>
+              <path d="M0 45 20 36 36 43 53 33 67 41 80 35V56H0Z" fill="#14313d"/>
+              <path d="M0 50 17 44 24 51 28 41 32 53 45 48 56 52 66 46 80 50V56H0Z" fill="#0b242c"/>
+              <circle cx="14" cy="46" r="1.2" fill="#ffdb92"/>
+              <circle cx="66" cy="48" r="1.1" fill="#ffdb92"/>
+            </svg>
+            <span class="sample-text">
+              <strong>山湖日落</strong>
+              <small>1800 × 1200 · 点击载入示例</small>
+            </span>
+            <span class="sample-arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M5 12h13m-5-5 5 5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+          </button>
+          <ul class="landing-features" aria-label="工具特点">
+            <li>十种编码格式</li>
+            <li>滚轮缩放 / 拖动平移</li>
+            <li>尺寸与减色</li>
+            <li>左右滑动对比</li>
+          </ul>
+        </div>
+      </div>
+    </footer>
+  </section>
+
+  <section class="editor-view" id="editorView" aria-label="图片压缩编辑器" hidden>
+    <div class="editor-canvas" id="stage">
+      <div class="compare-frame" id="compareFrame" style="--split: 50%">
+        <div class="image-center">
+          <div class="image-transform" id="afterTransform">
+            <canvas class="compare-canvas" id="afterCanvas" aria-label="压缩后的图片预览"></canvas>
+          </div>
+        </div>
+        <div class="compare-layer" id="beforeLayer">
+          <div class="image-center">
+            <div class="image-transform" id="beforeTransform">
+              <canvas class="compare-canvas" id="beforeCanvas" aria-label="原始图片"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="compare-divider" id="compareDivider" role="presentation">
+          <span class="compare-line"></span>
+          <span class="compare-knob" id="compareKnob" aria-hidden="true">
+            <svg viewBox="0 0 48 32" fill="none">
+              <path d="M15 5 4 16l11 11V5Z" fill="#ff3a93"/>
+              <path d="m33 5 11 11-11 11V5Z" fill="#37b6f4"/>
+            </svg>
+          </span>
+        </div>
+        <input class="compare-range visually-hidden" id="compareRange" type="range" min="0" max="100" step="1" value="50" aria-label="原图显示比例">
+      </div>
+      <div class="stage-loading" id="stageLoading" role="status" hidden>
+        <span class="spinner" aria-hidden="true"></span>
+        <span id="stageLoadingText">正在读取图片…</span>
+      </div>
+    </div>
+
+    <header class="editor-topbar">
+      <button type="button" class="close-button" id="backToDropButton" aria-label="关闭当前图片，重新选择" title="关闭当前图片">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <div class="editor-topbar-right">
+        <button type="button" class="settings-toggle" id="settingsToggle" aria-expanded="false" aria-controls="settingsPanel" aria-label="打开压缩设置" title="压缩设置">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 7h9m4 0h3M4 17h3m4 0h9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="15" cy="7" r="2.4" stroke="currentColor" stroke-width="2"/>
+            <circle cx="9" cy="17" r="2.4" stroke="currentColor" stroke-width="2"/>
+          </svg>
+          <span>设置</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="editor-hud">
+      <section class="editor-dock original-dock" id="originalDock" aria-label="原图信息">
+        <div class="dock-title-row">
+          <span class="dock-title"><i aria-hidden="true"></i>原图</span>
+          <button type="button" class="dock-change" id="changeButton">换图</button>
+        </div>
+        <div class="dock-filename" id="originalName" title="等待选择图片">等待选择图片</div>
+        <div class="dock-data">
+          <div class="dock-main">
+            <strong id="originalSize">—</strong>
+            <span>原图大小</span>
+          </div>
+          <div class="dock-side">
+            <span id="originalMeta">—</span>
+            <span class="dock-percent">0%</span>
+          </div>
+        </div>
+        <a class="dock-download" id="downloadOriginalButton" href="#" download="original" title="下载原图" aria-label="下载原图">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3v11m0 0 4.5-4.5M12 14l-4.5-4.5M5 19h14" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </a>
+      </section>
+
+      <div class="zoom-controls" id="zoomControls" role="group" aria-label="图片视图控制">
+        <div class="zoom-group">
+          <button type="button" class="zoom-button" id="zoomOutButton" title="缩小" aria-label="缩小">−</button>
+          <button type="button" class="zoom-value" id="zoomValue" title="恢复到适合窗口" aria-label="当前缩放，点击适合窗口">100%</button>
+          <button type="button" class="zoom-button" id="zoomInButton" title="放大" aria-label="放大">+</button>
+        </div>
+        <div class="zoom-group">
+          <button type="button" class="zoom-button" id="rotateButton" title="顺时针旋转 90°" aria-label="顺时针旋转 90 度">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M15.6 5.5 11 1v3a8 8 0 0 0 0 16v-2a6 6 0 0 1 0-12v4l4.5-4.5zm4.3 5.5a8 8 0 0 0-1.6-3.9L17 8.5c.5.8.9 1.6 1 2.5h2zM13 17.9v2a8 8 0 0 0 3.9-1.6L15.5 17c-.8.5-1.6.9-2.5 1zm3.9-2.4 1.4 1.4A8 8 0 0 0 20 13h-2c-.1.9-.5 1.7-1 2.5z"/>
+            </svg>
+          </button>
+          <button type="button" class="zoom-button is-on" id="smoothingButton" title="平滑显示已开启，点击切换像素化" aria-label="切换平滑显示" aria-pressed="true">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+            </svg>
+          </button>
+          <button type="button" class="zoom-button is-on" id="backgroundButton" title="背景已开启，点击隐藏" aria-label="切换背景" aria-pressed="true">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm2 4v-2H3c0 1.1.9 2 2 2zM3 9h2V7H3v2zm12 12h2v-2h-2v2zm4-18H9a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h10a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 12H9V5h10v10zm-8 6h2v-2h-2v2zm-4 0h2v-2H7v2z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <section class="editor-dock output-dock" id="outputDock" aria-label="压缩结果">
+        <div class="dock-title-row">
+          <span class="dock-title dock-title--output" id="outputCodecLabel">压缩后</span>
+          <span class="live-chip" id="liveChip" data-state="idle" role="status" aria-live="polite" aria-atomic="true">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span id="liveText">等待上传</span>
+          </span>
+        </div>
+        <div class="dock-filename" id="outputName" title="等待生成">等待生成</div>
+        <div class="dock-data">
+          <div class="dock-main">
+            <strong id="statOutput">—</strong>
+            <span>生成图片大小</span>
+          </div>
+          <div class="dock-side">
+            <span id="statOutputFormat">等待生成</span>
+            <span class="dock-percent" id="savingNumber">—</span>
+            <span class="dock-direction" id="savingUnit"></span>
+          </div>
+        </div>
+        <button type="button" class="dock-download" id="downloadButton" aria-label="下载压缩图片，等待压缩完成" title="下载压缩图片" disabled>
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3v11m0 0 4.5-4.5M12 14l-4.5-4.5M5 19h14" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <span class="visually-hidden" id="savingDetail" aria-live="polite"></span>
+      </section>
+    </div>
+
+    <button type="button" class="settings-backdrop" id="settingsBackdrop" aria-label="关闭压缩设置" hidden></button>
+
+    <aside class="settings-panel" id="settingsPanel" aria-labelledby="settingsTitle">
+      <header class="panel-head">
+        <h2 id="settingsTitle">编辑</h2>
+        <button type="button" class="sheet-close" id="settingsCloseButton" aria-label="关闭压缩设置">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </header>
+
+      <div class="panel-body">
+        <label class="toggle-row" for="resizeToggle">
+          <span>调整尺寸</span>
+          <span class="switch">
+            <input type="checkbox" id="resizeToggle">
+            <span class="switch-track" aria-hidden="true"><span></span></span>
+          </span>
+        </label>
+        <div class="options-section" id="resizeFields" hidden>
+          <label class="field-row">方法
+            <select id="resizeMethod">
+              <option value="lanczos3">Lanczos3</option>
+              <option value="mitchell">Mitchell</option>
+              <option value="catrom">Catmull-Rom</option>
+              <option value="triangle">Triangle（双线性）</option>
+              <option value="hqx">hqx（像素画）</option>
+              <option value="browser-pixelated">浏览器：像素化</option>
+              <option value="browser-low">浏览器：低画质</option>
+              <option value="browser-medium">浏览器：中画质</option>
+              <option value="browser-high">浏览器：高画质</option>
+            </select>
+          </label>
+          <label class="field-row">预设
+            <select id="resizePreset">
+              <option value="0.25">25%</option>
+              <option value="0.3333">33.33%</option>
+              <option value="0.5">50%</option>
+              <option value="1">100%</option>
+              <option value="2">200%</option>
+              <option value="3">300%</option>
+              <option value="4">400%</option>
+              <option value="custom">自定义</option>
+            </select>
+          </label>
+          <div class="field-pair">
+            <label class="field-compact">宽度<input id="resizeWidth" type="number" min="1" step="1" inputmode="numeric"></label>
+            <label class="field-compact">高度<input id="resizeHeight" type="number" min="1" step="1" inputmode="numeric"></label>
+          </div>
+          <label class="toggle-row toggle-row--small" for="resizeAspect">
+            <span>保持长宽比</span>
+            <span class="switch"><input type="checkbox" id="resizeAspect" checked><span class="switch-track" aria-hidden="true"><span></span></span></span>
+          </label>
+          <label class="toggle-row toggle-row--small" for="resizePremultiply">
+            <span>预乘 Alpha 通道</span>
+            <span class="switch"><input type="checkbox" id="resizePremultiply" checked><span class="switch-track" aria-hidden="true"><span></span></span></span>
+          </label>
+          <label class="toggle-row toggle-row--small" for="resizeLinear">
+            <span>线性 RGB 重采样</span>
+            <span class="switch"><input type="checkbox" id="resizeLinear" checked><span class="switch-track" aria-hidden="true"><span></span></span></span>
+          </label>
+        </div>
+
+        <label class="toggle-row" for="paletteToggle">
+          <span>减少颜色</span>
+          <span class="switch">
+            <input type="checkbox" id="paletteToggle">
+            <span class="switch-track" aria-hidden="true"><span></span></span>
+          </span>
+        </label>
+        <div class="options-section" id="paletteFields" hidden>
+          <div class="range-field">
+            <div class="range-head"><label for="paletteColors">颜色数</label><output id="paletteColorsValue">256</output></div>
+            <div class="range-controls">
+              <input type="range" id="paletteColors" min="2" max="256" step="1" value="256">
+              <input type="number" id="paletteColorsNumber" min="2" max="256" step="1" value="256">
+            </div>
+          </div>
+          <div class="range-field">
+            <div class="range-head"><label for="paletteDither">抖动</label><output id="paletteDitherValue">1.00</output></div>
+            <div class="range-controls">
+              <input type="range" id="paletteDither" min="0" max="1" step="0.01" value="1">
+              <input type="number" id="paletteDitherNumber" min="0" max="1" step="0.01" value="1">
+            </div>
+          </div>
+        </div>
+
+        <h3 class="panel-section-heading">压缩</h3>
+        <div class="codec-select-wrap">
+          <select id="codecSelect" aria-label="输出编码格式"></select>
+        </div>
+        <p class="codec-hint" id="codecHint"></p>
+        <div class="codec-options" id="codecOptions"></div>
+
+        <div class="size-summary" id="sizeSummary">
+          <div class="size-summary-row">
+            <span>原图大小</span>
+            <strong id="summaryOriginal">—</strong>
+          </div>
+          <div class="size-summary-row size-summary-row--output">
+            <span>生成大小</span>
+            <strong id="summaryOutput">—</strong>
+          </div>
+          <div class="size-summary-row size-summary-row--delta">
+            <span>体积变化</span>
+            <strong id="summaryDelta">—</strong>
+          </div>
+          <div class="size-summary-row size-summary-row--method">
+            <span>输出尺寸 / 编码</span>
+            <strong id="summaryMethod">—</strong>
+          </div>
+        </div>
+
+        <p class="warning" id="warning" role="status" hidden></p>
+
+        <div class="panel-foot">
+          <span class="privacy-inline">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" aria-hidden="true">
+              <rect x="5" y="10" width="14" height="10" rx="2.2" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            不上传到服务器
+          </span>
+          <button type="button" class="text-button" id="resetButton">恢复默认设置</button>
+        </div>
+
+        <details class="help-details">
+          <summary>说明与限制</summary>
+          <p>输入支持 JPG、PNG、WebP、AVIF 静态图；输出支持原始图片、MozJPEG、WebP、AVIF、JPEG XL、OxiPNG、QOI、WebP v2 等。首次选择高级格式时，页面会按需加载本地编码器（最大约 4.5 MB），之后离线可用。重新编码会移除 EXIF、GPS 等元数据；透明背景在 PNG / WebP / AVIF 等格式中保留，转成 JPEG / QOI 等无透明支持格式时会铺白底。GIF、APNG、动态 WebP 暂不支持。</p>
+        </details>
+      </div>
+    </aside>
+  </section>
+
+  <div class="drop-overlay" id="dropOverlay" aria-hidden="true" hidden>
+    <svg viewBox="0 0 48 48" width="48" height="48" fill="none">
+      <path d="M24 9v22m0 0 8-8m-8 8-8-8M9 39h30" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <strong>松开鼠标，载入这张图片</strong>
+    <span>JPG · PNG · WebP · AVIF</span>
+  </div>
+
+  <input class="visually-hidden" id="fileInput" type="file" accept="image/jpeg,image/png,image/webp,image/avif,.jpg,.jpeg,.png,.webp,.avif" tabindex="-1">
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
